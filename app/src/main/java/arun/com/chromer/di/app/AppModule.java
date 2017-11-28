@@ -22,11 +22,12 @@ import android.app.Application;
 
 import javax.inject.Singleton;
 
+import arun.com.chromer.di.viewmodel.ViewModelModule;
 import arun.com.chromer.shared.AppDetectionManager;
 import dagger.Module;
 import dagger.Provides;
 
-@Module
+@Module(includes = ViewModelModule.class)
 public class AppModule {
 
     Application application;
