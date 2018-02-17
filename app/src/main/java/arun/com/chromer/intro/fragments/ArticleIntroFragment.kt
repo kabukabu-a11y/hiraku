@@ -48,7 +48,7 @@ open class ArticleIntroFragment : BaseFragment(), ISlideBackgroundColorHolder {
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
-        GlideApp.with(this).load(R.drawable.tutorial_web_heads).into(imageView!!)
+        GlideApp.with(this).load(R.drawable.tutorial_article_mode).into(imageView!!)
     }
 
     @OnClick(R.id.tryItButton)
