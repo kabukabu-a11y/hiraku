@@ -21,15 +21,26 @@
 package arun.com.chromer
 
 import android.app.Application
+import arun.com.chromer.di.ActivityLifecycleCallbackInjector
+import com.deliveryhero.whetstone.Whetstone
 import com.deliveryhero.whetstone.app.ApplicationComponent
 import com.deliveryhero.whetstone.app.ApplicationComponentOwner
 import com.deliveryhero.whetstone.app.ContributesAppInjector
+import javax.inject.Inject
 
 @ContributesAppInjector(generateAppComponent = true)
 class Lynket : Application(), ApplicationComponentOwner {
 
   override val applicationComponent: ApplicationComponent by lazy {
-    DaggerGeneratedApplicationComponent.factory().create(this)
+    GeneratedApplicationComponent.create(this)
   }
 
+  @Inject
+  lateinit var activityLifecycleCallbackInjector: ActivityLifecycleCallbackInjector
+
+  override fun onCreate() {
+    Whetstone.inject(this)
+    super.onCreate()
+    registerActivityLifecycleCallbacks(activityLifecycleCallbackInjector)
+  }
 }
