@@ -333,7 +333,7 @@ object LinkPreferences {
     return visible.ifEmpty { listOf(OpenMethod.STAY_OVERLAY) }
   }
 
-  /** "system", "ja" or "en". */
+  /** "system", "ja", "en" or "pt". */
   fun getLanguage(context: Context): String {
     return prefs(context).getString(KEY_LANGUAGE, "system") ?: "system"
   }

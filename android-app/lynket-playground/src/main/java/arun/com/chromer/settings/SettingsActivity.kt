@@ -430,6 +430,7 @@ fun SettingsScreen(
           value = when (language) {
             "ja" -> stringResource(R.string.lang_ja)
             "en" -> "English"
+            "pt" -> "Português"
             else -> stringResource(R.string.lang_system)
           },
           onClick = { selectPopup = "lang" }
@@ -587,15 +588,17 @@ fun SettingsScreen(
         options = listOf(
           GlassOption(label = stringResource(R.string.lang_system)),
           GlassOption(label = stringResource(R.string.lang_ja)),
-          GlassOption(label = "English")
+          GlassOption(label = "English"),
+          GlassOption(label = "Português")
         ),
         selectedIndex = when (language) {
           "ja" -> 1
           "en" -> 2
+          "pt" -> 3
           else -> 0
         },
         onSelect = { index ->
-          val value = listOf("system", "ja", "en")[index]
+          val value = listOf("system", "ja", "en", "pt")[index]
           LinkPreferences.setLanguage(context, value)
           language = value
           applyLanguage(context, value)

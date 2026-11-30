@@ -1,0 +1,276 @@
+<resources>
+    <string name="app_name">Hiraku</string>
+
+    <!-- Common actions -->
+    <string name="act_back">Voltar</string>
+    <string name="act_close">Fechar</string>
+    <string name="act_reload">Recarregar</string>
+    <string name="act_menu">Menu</string>
+    <string name="overlay_expand">Alternar tamanho</string>
+    <string name="act_delete">Excluir</string>
+    <string name="act_share">Compartilhar</string>
+    <string name="act_forward">Avançar</string>
+    <string name="act_add">Adicionar</string>
+    <string name="act_open">Abrir</string>
+
+    <!-- Open methods -->
+    <string name="method_custom_tab_primary">Navegador escolhido (Custom Tab)</string>
+    <string name="method_custom_tab_secondary">Segundo navegador (Custom Tab)</string>
+    <string name="method_normal_primary">Navegador escolhido (normal)</string>
+    <string name="method_normal_secondary">Segundo navegador (normal)</string>
+    <string name="method_custom_tab_system">Padrão do sistema (Custom Tab)</string>
+    <string name="method_stay_overlay">Permanecer no app (sobreposição)</string>
+    <string name="method_bubble">Bolha</string>
+    <string name="method_share">Compartilhar</string>
+    <string name="method_cancel">Cancelar</string>
+    <string name="method_ask">Escolher a cada vez</string>
+
+    <!-- Custom Tab menu -->
+    <string name="ct_options">Opções do Hiraku</string>
+    <string name="ct_open_in">Abrir em %1$s</string>
+
+    <!-- Home -->
+    <string name="home_open_url">Abrir URL</string>
+    <string name="home_url_hint">URL ou termo de pesquisa</string>
+    <string name="home_default_browser">Navegador padrão</string>
+    <string name="home_is_default">O Hiraku está definido como navegador padrão</string>
+    <string name="home_not_default">O Hiraku não é o navegador padrão</string>
+    <string name="home_default_desc">Quando o Hiraku é o padrão, os links tocados em outros apps são recebidos pelo Hiraku e abertos pelo método padrão ou pelas regras de cada app. Se os links continuarem abrindo dentro do app de origem, desative a opção \"Abrir links no app\" desse app.</string>
+    <string name="home_set_default">Definir como padrão</string>
+    <string name="home_open_default_settings">Abrir configurações de apps padrão</string>
+    <string name="home_default_method">Método de abertura padrão</string>
+    <string name="home_default_method_desc">Links sem regra por app são abertos assim</string>
+    <string name="home_browser_primary">Primeiro navegador</string>
+    <string name="home_browser_primary_desc">Navegador usado em \"Navegador escolhido\"</string>
+    <string name="home_browser_auto">Automático (primeiro navegador detectado)</string>
+    <string name="home_no_browser">* Nenhum navegador compatível com Custom Tabs foi encontrado (ex.: Chrome)</string>
+    <string name="home_browser_secondary">Segundo navegador</string>
+    <string name="home_browser_secondary_desc">Adiciona um item \"Abrir em …\" ao menu do Custom Tab para reabrir a página atual em outro navegador</string>
+    <string name="home_none">Nenhum</string>
+    <string name="home_tabs_history">Abas e histórico</string>
+    <string name="home_tabs">Abas</string>
+    <string name="home_permissions">Permissões</string>
+    <string name="home_version">Versão %1$s</string>
+
+    <!-- Per-app rules -->
+    <string name="app_rules_title">Configurações por app</string>
+    <string name="app_rules_search">Pesquisar apps</string>
+    <string name="app_rules_default_note">Apps sem regra abrem com o padrão (%1$s)</string>
+    <string name="app_rules_default_badge">Padrão</string>
+    <string name="app_rules_default_option">Padrão (%1$s)</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="settings_display">Exibição</string>
+    <string name="settings_bar_position">Posição da barra</string>
+    <string name="settings_bar_bottom">Inferior</string>
+    <string name="settings_bar_top">Superior</string>
+    <string name="settings_blur">Desfoque de fundo</string>
+    <string name="settings_blur_desc">Desfoca a tela atrás da sobreposição</string>
+    <string name="settings_hide_bar">Ocultar barra ao rolar para baixo</string>
+    <string name="settings_hide_bar_desc">No navegador embutido, rolar a página para baixo oculta a barra</string>
+    <string name="settings_browsing">Navegação</string>
+    <string name="settings_adblock_desc">Bloqueia requisições para domínios de anúncios e de rastreamento (usando listas de código aberto, como a pgl.yoyo.org). Também pode ser alternado pela barra e pelo menu</string>
+    <string name="settings_preview">Pré-visualização (olhada)</string>
+    <string name="settings_preview_desc">Mostra uma pré-visualização da página ao manter pressionada uma bolha ou na tela de escolha de método</string>
+    <string name="settings_chooser">Tela de escolha</string>
+    <string name="settings_chooser_desc">Reordena ou oculta os itens mostrados na tela \"Escolher a cada vez\" e em \"Abrir com outro método\"</string>
+    <string name="settings_language">Idioma</string>
+    <string name="lang_system">Padrão do sistema</string>
+    <string name="lang_ja">Japonês</string>
+    <string name="settings_language_desc">No Android 13 e posterior, o idioma do app pode ser definido separadamente do aparelho</string>
+    <string name="settings_notifications">Notificações</string>
+    <string name="settings_notifications_desc">Enquanto bolhas ou a sobreposição estão ativas, é exibida uma notificação de status. Se as notificações não aparecem, verifique aqui</string>
+    <string name="settings_open_notification_settings">Abrir configurações de notificações</string>
+    <string name="settings_data">Dados</string>
+    <string name="settings_data_cleared">Histórico e abas apagados</string>
+    <string name="settings_clear_data">Apagar todo o histórico e todas as abas</string>
+
+    <!-- Setup -->
+    <string name="setup_title">Configuração inicial</string>
+    <string name="setup_intro">Confira as permissões usadas por este app. Você também pode alterá-las depois em \"Permissões\" na tela inicial.</string>
+    <string name="setup_overlay">Exibir sobre outros apps</string>
+    <string name="setup_overlay_desc">Necessária para a sobreposição e os Web heads (bolhas)</string>
+    <string name="setup_default_desc">Permite que o Hiraku receba links de outros apps</string>
+    <string name="setup_set">Configurar</string>
+    <string name="setup_notifications_desc">Avisa você sobre o estado das bolhas e da sobreposição</string>
+    <string name="setup_trouble">Se uma permissão não for concedida</string>
+    <string name="setup_restricted_desc">Apps instalados diretamente de um APK podem ter permissões bloqueadas pelas \"configurações restritas\" do Android. Nesse caso, vá para Configurações → Apps → Hiraku → menu no canto superior direito → \"Permitir configurações restritas\" e conceda a permissão novamente nesta tela.</string>
+    <string name="setup_start">Começar</string>
+    <string name="setup_allow">Permitir</string>
+    <string name="setup_status_granted">Status: permitida</string>
+    <string name="setup_status_not_set">Status: não definida</string>
+    <string name="setup_done">Concluído</string>
+
+    <!-- Link chooser -->
+    <string name="chooser_title">Escolha como abrir</string>
+
+    <!-- In-app browser -->
+    <string name="adblock_title">Bloqueio de anúncios</string>
+    <string name="adblock_on">Bloqueio de anúncios: ativado</string>
+    <string name="adblock_off">Bloqueio de anúncios: desativado</string>
+    <string name="site_mobile">Alternar para o site móvel</string>
+    <string name="site_desktop">Site para desktop</string>
+    <string name="menu_overlay">Abrir em sobreposição</string>
+    <string name="menu_other_methods">Abrir com outro método</string>
+    <string name="menu_copy_link">Copiar link</string>
+    <string name="link_copied">Link copiado</string>
+
+    <!-- Article mode -->
+    <string name="article_title">Modo de artigo</string>
+    <string name="article_original">Página original</string>
+    <string name="article_failed">Não foi possível extrair o artigo</string>
+
+    <!-- History / Tabs -->
+    <string name="history_title">Histórico</string>
+    <string name="history_clear_all">Apagar tudo</string>
+    <string name="history_empty">Ainda não há histórico</string>
+    <string name="tabs_title">Abas</string>
+    <string name="tabs_close_all">Fechar todas</string>
+    <string name="tabs_empty">Nenhuma aba aberta</string>
+
+    <!-- Overlay / bubbles -->
+    <string name="overlay_channel">Sobreposição</string>
+    <string name="overlay_showing">A sobreposição está sendo exibida</string>
+    <string name="overlay_open_primary">Abrir no navegador escolhido</string>
+    <string name="overlay_minimize">Minimizar</string>
+    <string name="overlay_open_in_app">Abrir no app (tela cheia)</string>
+    <string name="overlay_settings">Configurações do Hiraku</string>
+    <string name="overlay_permission_required">A sobreposição precisa da permissão \"Exibir sobre outros apps\"</string>
+    <string name="bubbles_count">%1$d bolhas</string>
+    <string name="chooser_fix_for_app">Sempre usar isto para %1$s</string>
+    <string name="chooser_collapse">Recolher</string>
+    <string name="chooser_expand">Expandir</string>
+    <string name="safety_title">Este link pode ser inseguro</string>
+    <string name="safety_ip_host">O link aponta para um endereço IP em vez de um nome de domínio</string>
+    <string name="safety_punycode">Ele contém um domínio punycode (xn--), que pode imitar sites conhecidos</string>
+    <string name="safety_userinfo">A URL contém informações de usuário (@); o destino real pode diferir do que parece</string>
+    <string name="safety_open_anyway">Abrir mesmo assim</string>
+    <string name="secret_mode">Secreto</string>
+    <string name="secret_browsing">Navegando em modo secreto</string>
+    <string name="secret_global">Modo secreto (em todos os links)</string>
+    <string name="secret_global_desc">Abre todos os links sem deixar histórico nem registros de abas</string>
+    <string name="secret_apps_title">Apps em modo secreto</string>
+    <string name="secret_apps_desc">Os links dos apps escolhidos não serão registrados no histórico nem nas abas</string>
+    <string name="settings_privacy">Privacidade e segurança</string>
+    <string name="settings_security_check">Verificação de segurança da URL</string>
+    <string name="settings_security_check_desc">Avisa antes de abrir URLs suspeitas</string>
+    <string name="settings_share_targets">Apps de destino de compartilhamento de links</string>
+    <string name="settings_share_targets_desc">Apps oferecidos diretamente ao compartilhar (até 5)</string>
+    <string name="share_targets_title">Apps de destino</string>
+    <string name="share_max">Até 5 destinos de compartilhamento</string>
+    <string name="share_other_apps">Outros apps…</string>
+    <string name="share_title">Compartilhar link</string>
+    <string name="settings_bubble_remember">Lembrar a posição das bolhas</string>
+    <string name="settings_bubble_remember_desc">Mostra as bolhas onde você as arrastou pela última vez</string>
+    <string name="overlay_to_bubble">Transformar em bolha</string>
+    <string name="overlay_passthrough">Usar o app de baixo</string>
+    <string name="overlay_passthrough_on">Você pode usar o app de baixo. Toque em ↩ para voltar ao navegador</string>
+    <string name="passthrough_handle">Voltar ao navegador</string>
+    <string name="overlay_aspect">Proporção da página</string>
+    <string name="aspect_full">Tamanho total</string>
+
+    <!-- v2.2.0 -->
+    <string name="find_in_page">Localizar na página</string>
+    <string name="find_hint">Pesquisar nesta página</string>
+    <string name="find_no_matches">Nenhuma ocorrência</string>
+    <string name="find_count">%1$d / %2$d</string>
+    <string name="find_next">Próxima</string>
+    <string name="find_prev">Anterior</string>
+    <string name="text_size">Tamanho do texto</string>
+    <string name="force_dark">Escurecer páginas</string>
+    <string name="force_dark_desc">Exibe páginas com cores escuras quando o aparelho suporta</string>
+    <string name="screenshot_share">Compartilhar captura de tela</string>
+    <string name="read_later_add">Adicionar ao ler mais tarde</string>
+    <string name="read_later_added">Adicionado ao ler mais tarde</string>
+    <string name="read_later_title">Ler mais tarde</string>
+    <string name="read_later_empty">Ainda não há páginas salvas</string>
+    <string name="read_later_clear_all">Remover tudo</string>
+    <string name="clipboard_url_title">URL na área de transferência</string>
+    <string name="clipboard_open">Abrir</string>
+    <string name="history_search_hint">Pesquisar no histórico</string>
+    <string name="history_no_results">Nenhum histórico correspondente</string>
+    <string name="history_delete_period">Excluir por período</string>
+    <string name="history_delete_hour">Última hora</string>
+    <string name="history_delete_today">Hoje</string>
+    <string name="history_delete_week">Últimos 7 dias</string>
+    <string name="history_delete_all">Tudo</string>
+    <string name="site_rules_title">Configurações por site</string>
+    <string name="site_rules_desc">Escolha como os links abrem em cada domínio. As configurações por app têm prioridade</string>
+    <string name="site_rules_add">Adicionar site</string>
+    <string name="site_rules_domain_hint">Domínio (ex.: example.com)</string>
+    <string name="site_rules_empty">Ainda não há configurações por site</string>
+    <string name="site_rules_default_option">Voltar ao padrão (remover)</string>
+    <string name="chooser_fix_for_site">Sempre usar isto para este site</string>
+    <string name="chooser_secret">Abrir este link em modo secreto</string>
+    <string name="safety_ok">Verificação de segurança: nada suspeito encontrado</string>
+    <string name="safety_warn_short">Verificação de segurança: pontos a revisar</string>
+    <string name="settings_animation">Animações</string>
+    <string name="settings_animation_desc">A intensidade do movimento das telas e painéis</string>
+    <string name="anim_off">Desativadas</string>
+    <string name="anim_weak">Fraca</string>
+    <string name="anim_strong">Forte</string>
+    <string name="settings_desktop_default">Modo desktop por padrão</string>
+    <string name="settings_desktop_default_desc">Abre o navegador e a sobreposição em modo de site para desktop desde o início</string>
+    <string name="settings_text_size_desc">O tamanho do texto das páginas</string>
+    <string name="settings_overlay">Sobreposição</string>
+    <string name="settings_free_resize">Redimensionamento livre pelas bordas</string>
+    <string name="settings_free_resize_desc">Arraste qualquer borda ou canto para redimensionar a janela, como em um PC</string>
+    <string name="settings_overlay_remember">Lembrar posição e tamanho</string>
+    <string name="settings_overlay_remember_desc">Abre a sobreposição na mesma posição e tamanho da próxima vez</string>
+    <string name="settings_passthrough_tap">Toque na área ao redor para usar o app de baixo</string>
+    <string name="settings_passthrough_tap_desc">Tocar na área desfocada ao redor da sobreposição permite usar o app de baixo</string>
+    <string name="settings_backup">Backup e restauração</string>
+    <string name="settings_backup_desc">Salva seus métodos de abertura, regras e configurações de exibição em um arquivo, ou carrega de volta</string>
+    <string name="settings_export">Exportar configurações</string>
+    <string name="settings_import">Importar configurações</string>
+    <string name="settings_imported">Configurações importadas</string>
+    <string name="settings_import_failed">Não foi possível ler aquele arquivo de configurações</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_tabs">Abas</string>
+    <string name="nav_history">Histórico</string>
+    <string name="nav_settings">Configurações</string>
+    <string name="overlay_find">Localizar na página</string>
+    <string name="overlay_read_later">Ler mais tarde</string>
+    <string name="overlay_screenshot">Captura de tela</string>
+
+    <!-- v2.3.0 -->
+    <string name="nav_apps">Apps</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_glass">Efeito de vidro</string>
+    <string name="settings_glass_desc">Só funciona com fluidez em alguns aparelhos avançados</string>
+    <string name="settings_glass_strength">Intensidade do vidro</string>
+    <string name="settings_glass_strength_desc">Intensidade do desfoque, da matização e do brilho nas bordas</string>
+    <string name="glass_weak">Fraca</string>
+    <string name="glass_medium">Média</string>
+    <string name="glass_strong">Forte</string>
+    <string name="settings_dynamic_color">Usar as cores do aparelho</string>
+    <string name="settings_dynamic_color_desc">Usa as cores do tema do aparelho no app</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_download">Downloads</string>
+    <string name="settings_download_app">App para downloads</string>
+    <string name="settings_download_app_desc">O app usado ao tocar em um link de download</string>
+    <string name="settings_system_default">Padrão do sistema</string>
+    <string name="secret_note">Mesmo no modo secreto, as páginas abertas no navegador escolhido (como o Chrome) continuam no histórico dele. Para não deixar nenhum histórico, use um método que fique dentro do app, como a sobreposição, ou uma aba privativa do próprio navegador</string>
+    <string name="apps_sites_title">Apps e sites</string>
+    <string name="apps_tab_apps">Apps</string>
+    <string name="apps_tab_sites">Sites</string>
+    <string name="sites_add_top">Adicionar site</string>
+    <string name="tab_history">Histórico</string>
+    <string name="tab_bookmarks">Favoritos</string>
+    <string name="chooser_items_title">Itens da tela de escolha</string>
+    <string name="chooser_items_desc">Arraste para reordenar. Os itens colocados abaixo do divisor não aparecem na tela de escolha</string>
+    <string name="chooser_items_shown">Exibidos</string>
+    <string name="chooser_items_hidden">Ocultos</string>
+    <string name="chooser_items_add_app">Adicionar app para compartilhar</string>
+    <string name="chooser_items_add_desc">Apps que podem receber links podem ser escolhidos diretamente como método de abertura</string>
+    <string name="settings_backup_desc_v2">Salva ou carrega em um único arquivo suas configurações, regras por app e por site, histórico e páginas do ler mais tarde</string>
+    <string name="download_started">Download iniciado</string>
+    <string name="download_app_system">Padrão do sistema</string>
+    <string name="overlay_bookmark">Favorito</string>
+    <string name="overlay_history">Histórico</string>
+    <string name="overlay_share_row">Compartilhar</string>
+</resources>

@@ -24,7 +24,7 @@ After installing, set Hiraku as your default browser so links from other apps ar
 - **Secret mode (v2.1.0)**: open links without leaving history or tab records — for all links, or only for links from chosen apps.
 - **Share targets in the chooser (v2.3.0)**: quick share is gone; apps that accept shared links now appear directly in the chooser as open methods, and you can add or remove them in Settings.
 - **URL security check (v2.1.0)**: warns before opening suspicious links (IP-address hosts, punycode domains, URLs with embedded user info). Can be turned off.
-- **And more**: article mode, tabs & history, desktop site toggle, a dedicated settings screen, and a Japanese / English UI (Settings → Language).
+- **And more**: article mode, tabs & history, desktop site toggle, a dedicated settings screen, and a Japanese / English / Portuguese UI (Settings → Language).
 
 ## What's new in v2.3.16
 
@@ -193,7 +193,7 @@ The ad-blocking list is built from the public [pgl.yoyo.org adservers](https://p
 - **シークレットモード（v2.1.0）**：履歴とタブに記録を残さず開けます。全体、または選んだアプリからのリンクだけに適用できます
 - **共有先アプリを選択画面に（v2.3.0）**：クイック共有は廃止し、共有を受け付けるアプリが選択画面に「開き方」として直接並ぶようになりました（設定で追加・削除できます）
 - **URLセキュリティチェック（v2.1.0）**：IPアドレスへのリンク、国際化ドメイン（xn--）、ユーザー情報を含むURLなど、怪しいリンクを開く前に警告します（OFFにもできます）
-- **その他**：記事モード、タブと履歴、デスクトップサイト切替、細かい設定を集約した設定画面、日本語／英語の表示切替（設定 → 言語）
+- **その他**：記事モード、タブと履歴、デスクトップサイト切替、細かい設定を集約した設定画面、日本語／英語／ポルトガル語の表示切替（設定 → 言語）
 
 ## v2.3.16の新機能
 
