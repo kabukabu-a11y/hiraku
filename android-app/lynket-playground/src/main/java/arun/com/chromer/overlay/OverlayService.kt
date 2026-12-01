@@ -27,6 +27,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.LocaleManager
 import arun.com.chromer.R
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -34,6 +35,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -167,13 +169,41 @@ class OverlayService : Service() {
     windowManager = getSystemService(WindowManager::class.java)
     val channel = NotificationChannel(
       CHANNEL_ID,
-      getString(R.string.overlay_channel),
+      localizedString(R.string.overlay_channel),
       NotificationManager.IMPORTANCE_LOW
     )
     getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
+
+  /** Resolve labels from the current app locale, even if this service predates it. */
+  private fun localizedString(resourceId: Int): String {
+    if (Build.VERSION.SDK_INT < 33) return super.getString(resourceId)
+
+    val appLocales = getSystemService(LocaleManager::class.java)?.applicationLocales
+    val locales = if (appLocales == null || appLocales.isEmpty) {
+      Resources.getSystem().configuration.locales
+    } else {
+      appLocales
+    }
+    if (locales.isEmpty) return super.getString(resourceId)
+
+    val localizedConfiguration = Configuration(resources.configuration).apply {
+      setLocales(locales)
+    }
+    return createConfigurationContext(localizedConfiguration).getString(resourceId)
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    backButton?.contentDescription = localizedString(R.string.act_back)
+    barCloseButton?.contentDescription = localizedString(R.string.act_close)
+    barMenuButton?.contentDescription = localizedString(R.string.act_menu)
+    if (menuView != null) {
+      menuAnchorView?.let(::showMenu)
+    }
+  }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
@@ -224,8 +254,8 @@ class OverlayService : Service() {
     )
     val notification = Notification.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_menu_view)
-      .setContentTitle(getString(R.string.overlay_showing))
-      .setContentText(if (secretSession) getString(R.string.secret_browsing) else url)
+      .setContentTitle(localizedString(R.string.overlay_showing))
+      .setContentText(if (secretSession) localizedString(R.string.secret_browsing) else url)
       .setOngoing(true)
       .setContentIntent(contentIntent)
       .build()
@@ -1510,7 +1540,7 @@ class OverlayService : Service() {
       }
     }
     val input = android.widget.EditText(this).apply {
-      hint = getString(R.string.find_hint)
+      hint = localizedString(R.string.find_hint)
       setTextColor(Color.WHITE)
       setHintTextColor(0xFFBDC1C6.toInt())
       textSize = 14f
@@ -1616,7 +1646,7 @@ class OverlayService : Service() {
       setHintTextColor(
         if (dark) 0xFFBDC1C6.toInt() else 0xFF5F6368.toInt()
       )
-      hint = getString(R.string.home_url_hint)
+      hint = localizedString(R.string.home_url_hint)
       textSize = 14f
       isSingleLine = true
       imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
@@ -1636,7 +1666,7 @@ class OverlayService : Service() {
     }
     urlEditorInput = input
     val go = TextView(this).apply {
-      text = getString(R.string.act_open)
+      text = localizedString(R.string.act_open)
       setTextColor(if (dark) Color.WHITE else 0xFF202124.toInt())
       textSize = 14f
       gravity = Gravity.CENTER
@@ -1745,7 +1775,7 @@ class OverlayService : Service() {
     }
 
     val close = createBarCircleButton(R.drawable.ic_ov_close).apply {
-      contentDescription = getString(R.string.act_close)
+      contentDescription = localizedString(R.string.act_close)
       setOnClickListener { closeOverlay() }
     }
     barCloseButton = close
@@ -1774,7 +1804,7 @@ class OverlayService : Service() {
       )
       isEnabled = false
       alpha = 0.4f
-      contentDescription = getString(R.string.act_back)
+      contentDescription = localizedString(R.string.act_back)
       setOnClickListener {
         if (webView?.canGoBack() == true) {
           webView?.goBack()
@@ -1810,7 +1840,7 @@ class OverlayService : Service() {
       layoutParams = LinearLayout.LayoutParams(
         dp(32), ViewGroup.LayoutParams.MATCH_PARENT
       )
-      contentDescription = getString(R.string.act_reload)
+      contentDescription = localizedString(R.string.act_reload)
       setOnClickListener { webView?.reload() }
       if (!dark) {
         setColorFilter(0xFF202124.toInt())
@@ -1823,21 +1853,21 @@ class OverlayService : Service() {
     // back on the bar, next to the expand (plus) button —
     // buried in the menu it was too slow to reach.
     val toBubble = createBarCircleButton(R.drawable.ic_ov_minimize).apply {
-      contentDescription = getString(R.string.overlay_to_bubble)
+      contentDescription = localizedString(R.string.overlay_to_bubble)
       setOnClickListener { convertToBubble() }
     }
     bar.addView(toBubble)
     val expand = createBarCircleButton(
       R.drawable.ic_ov_expand, marginStartDp = 8
     ).apply {
-      contentDescription = getString(R.string.overlay_expand)
+      contentDescription = localizedString(R.string.overlay_expand)
       setOnClickListener { togglePeek() }
     }
     bar.addView(expand)
     val menu = createBarCircleButton(
       R.drawable.ic_ov_more, marginStartDp = 8
     ).apply {
-      contentDescription = getString(R.string.act_menu)
+      contentDescription = localizedString(R.string.act_menu)
       setOnClickListener {
         // Toggle (v2.3.1 item 69): pressing the menu button
         // while the menu is open closes it.
@@ -1892,7 +1922,7 @@ class OverlayService : Service() {
     LinkPreferences.setAdBlockEnabled(this, adBlockEnabled)
     Toast.makeText(
       this,
-      if (adBlockEnabled) getString(R.string.adblock_on) else getString(R.string.adblock_off),
+      if (adBlockEnabled) localizedString(R.string.adblock_on) else localizedString(R.string.adblock_off),
       Toast.LENGTH_SHORT
     ).show()
     webView?.reload()
@@ -2124,7 +2154,7 @@ class OverlayService : Service() {
       setTextColor(Color.WHITE)
       textSize = 20f
       gravity = Gravity.CENTER
-      contentDescription = getString(R.string.passthrough_handle)
+      contentDescription = localizedString(R.string.passthrough_handle)
       background = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(glassBarColor())
@@ -2190,7 +2220,7 @@ class OverlayService : Service() {
       wm.addView(handle, hp)
     } catch (_: Exception) {
     }
-    Toast.makeText(this, getString(R.string.overlay_passthrough_on), Toast.LENGTH_SHORT).show()
+    Toast.makeText(this, localizedString(R.string.overlay_passthrough_on), Toast.LENGTH_SHORT).show()
   }
 
   private fun exitPassthrough() {
@@ -2563,20 +2593,20 @@ class OverlayService : Service() {
   private fun buildMainMenuPage(content: LinearLayout) {
     val checkSuffix = " ✓"
     content.addView(
-      menuRow(R.drawable.ic_ov_minimize, getString(R.string.overlay_to_bubble)) {
+      menuRow(R.drawable.ic_ov_minimize, localizedString(R.string.overlay_to_bubble)) {
         hideMenu()
         convertToBubble()
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_forward, getString(R.string.act_forward),
+      menuRow(R.drawable.ic_ov_forward, localizedString(R.string.act_forward),
         enabled = webView?.canGoForward() == true) {
         hideMenu()
         if (webView?.canGoForward() == true) webView?.goForward()
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_open_external, getString(R.string.overlay_open_primary)) {
+      menuRow(R.drawable.ic_ov_open_external, localizedString(R.string.overlay_open_primary)) {
         hideMenu()
         val url = currentUrl
         closeOverlay()
@@ -2596,7 +2626,7 @@ class OverlayService : Service() {
     content.addView(
       menuRow(
         R.drawable.ic_ov_desktop,
-        getString(R.string.site_desktop) + if (desktopMode) checkSuffix else ""
+        localizedString(R.string.site_desktop) + if (desktopMode) checkSuffix else ""
       ) {
         desktopMode = !desktopMode
         LinkPreferences.setDesktopDefault(this, desktopMode)
@@ -2612,7 +2642,7 @@ class OverlayService : Service() {
       menuRow(
         R.drawable.ic_ov_shield,
         buildString {
-          append(getString(R.string.adblock_title))
+          append(localizedString(R.string.adblock_title))
           if (adBlockEnabled) append(checkSuffix)
           val n = blockedCount.get()
           if (n > 0) append(" · ").append(n)
@@ -2623,40 +2653,40 @@ class OverlayService : Service() {
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_passthrough, getString(R.string.overlay_passthrough)) {
+      menuRow(R.drawable.ic_ov_passthrough, localizedString(R.string.overlay_passthrough)) {
         hideMenu()
         enterPassthrough()
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_other, getString(R.string.menu_other_methods)) {
+      menuRow(R.drawable.ic_ov_other, localizedString(R.string.menu_other_methods)) {
         showMenuPage(MenuPage.METHODS)
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_aspect, getString(R.string.overlay_aspect)) {
+      menuRow(R.drawable.ic_ov_aspect, localizedString(R.string.overlay_aspect)) {
         showMenuPage(MenuPage.ASPECT)
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_copy, getString(R.string.menu_copy_link)) {
+      menuRow(R.drawable.ic_ov_copy, localizedString(R.string.menu_copy_link)) {
         hideMenu()
         try {
           val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
           clipboard.setPrimaryClip(ClipData.newPlainText("URL", currentUrl))
-          Toast.makeText(this, getString(R.string.link_copied), Toast.LENGTH_SHORT).show()
+          Toast.makeText(this, localizedString(R.string.link_copied), Toast.LENGTH_SHORT).show()
         } catch (_: Exception) {
         }
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_find, getString(R.string.overlay_find)) {
+      menuRow(R.drawable.ic_ov_find, localizedString(R.string.overlay_find)) {
         hideMenu()
         showFindBar()
       }
     )
     content.addView(
-      menuRow(R.drawable.ic_ov_screenshot, getString(R.string.overlay_screenshot)) {
+      menuRow(R.drawable.ic_ov_screenshot, localizedString(R.string.overlay_screenshot)) {
         hideMenu()
         webView?.let { view ->
           arun.com.chromer.browser.ScreenshotShare.captureAndShare(this, view)
@@ -2675,24 +2705,24 @@ class OverlayService : Service() {
       }
     }
     iconRow.addView(
-      menuRoundButton(R.drawable.ic_ov_share_nodes, getString(R.string.overlay_share_row)) {
+      menuRoundButton(R.drawable.ic_ov_share_nodes, localizedString(R.string.overlay_share_row)) {
         hideMenu()
         LinkDispatcher.share(this, currentUrl)
       }
     )
     iconRow.addView(
-      menuRoundButton(R.drawable.ic_ov_bookmark, getString(R.string.overlay_bookmark)) {
+      menuRoundButton(R.drawable.ic_ov_bookmark, localizedString(R.string.overlay_bookmark)) {
         ReadLaterStore.add(
           this,
           currentUrl,
           titleView?.text?.toString() ?: currentUrl
         )
-        Toast.makeText(this, getString(R.string.read_later_added), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, localizedString(R.string.read_later_added), Toast.LENGTH_SHORT).show()
         hideMenu()
       }
     )
     iconRow.addView(
-      menuRoundButton(R.drawable.ic_ov_history, getString(R.string.overlay_history)) {
+      menuRoundButton(R.drawable.ic_ov_history, localizedString(R.string.overlay_history)) {
         hideMenu()
         try {
           startActivity(
@@ -2704,7 +2734,7 @@ class OverlayService : Service() {
       }
     )
     iconRow.addView(
-      menuRoundButton(R.drawable.ic_ov_settings, getString(R.string.overlay_settings)) {
+      menuRoundButton(R.drawable.ic_ov_settings, localizedString(R.string.overlay_settings)) {
         hideMenu()
         try {
           startActivity(
@@ -2757,7 +2787,7 @@ class OverlayService : Service() {
 
   private fun buildMethodsMenuPage(content: LinearLayout) {
     content.addView(
-      menuRow(R.drawable.ic_ov_back, getString(R.string.act_back)) {
+      menuRow(R.drawable.ic_ov_back, localizedString(R.string.act_back)) {
         showMenuPage(MenuPage.MAIN)
       }
     )
@@ -2779,7 +2809,7 @@ class OverlayService : Service() {
 
   private fun buildAspectMenuPage(content: LinearLayout) {
     content.addView(
-      menuRow(R.drawable.ic_ov_back, getString(R.string.act_back), large = true) {
+      menuRow(R.drawable.ic_ov_back, localizedString(R.string.act_back), large = true) {
         showMenuPage(MenuPage.MAIN)
       }
     )
@@ -2792,7 +2822,7 @@ class OverlayService : Service() {
       )
     }
     content.addView(
-      menuRow(R.drawable.ic_ov_expand, getString(R.string.aspect_full), large = true) {
+      menuRow(R.drawable.ic_ov_expand, localizedString(R.string.aspect_full), large = true) {
         hideMenu()
         resetGeometry()
       }
