@@ -61,7 +61,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -1053,8 +1052,15 @@ class LinkHandlerActivity : ComponentActivity() {
                 Column(
                   modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .pointerInput(items.size) {
+                    // No verticalScroll here: this list sits inside
+                    // ExpandableSection, which measures with an
+                    // infinite max height, and a scrollable child
+                    // throws on that - the chooser crashed before it
+                    // could appear (v2.4.0).
+                    .pointerInput(items.size, gridMode) {
+                      // Drag-to-pick maps one row per item; in grid
+                      // mode a row holds two, so only taps are used.
+                      if (gridMode) return@pointerInput
                       var startY = 0f
                       var totalDrag = 0f
                       detectVerticalDragGestures(
