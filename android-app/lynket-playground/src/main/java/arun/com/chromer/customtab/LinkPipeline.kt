@@ -436,11 +436,11 @@ object LinkPipeline {
       }
       conn.disconnect()
       val canonical = Regex(
-        "<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']",
+        """<link[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']""",
         RegexOption.IGNORE_CASE
       ).find(html)?.groupValues?.get(1)
         ?: Regex(
-          "<link[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']",
+          """<link[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']""",
           RegexOption.IGNORE_CASE
         ).find(html)?.groupValues?.get(1)
       if (!canonical.isNullOrBlank() &&
