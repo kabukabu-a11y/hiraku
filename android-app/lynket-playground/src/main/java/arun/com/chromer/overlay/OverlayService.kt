@@ -533,7 +533,13 @@ class OverlayService : Service() {
       }
       root.addView(gv)
       barGlassView = gv
-      bar.setBackgroundColor(Color.TRANSPARENT)
+      // Not fully transparent: when the page is swiped/scrolled,
+      // the LiquidGlassView can drop its recorded surface and
+      // the bar vanished while its text/buttons stayed floating
+      // over the page. A translucent tint under the content
+      // keeps the bar surface visible at all times; the glass
+      // refraction behind it still shows through.
+      bar.setBackgroundColor((0x59 shl 24) or 0x1C1C1E)
       root.post { gv.bind(wv) }
     }
     bar.layoutParams = FrameLayout.LayoutParams(
@@ -1062,8 +1068,13 @@ class OverlayService : Service() {
     // page moved underneath it. Ask the glass views to
     // re-record on scroll.
     wv.setOnScrollChangeListener { _, _, _, _, _ ->
-      barGlassView?.invalidate()
-      menuGlassView?.invalidate()
+      // Post to the next frame: invalidating synchronously
+      // during the scroll callback left the glass surface
+      // blank (bar gone, text remaining) on device.
+      wv.postOnAnimation {
+        barGlassView?.invalidate()
+        menuGlassView?.invalidate()
+      }
     }
     layoutParams = params
 
