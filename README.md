@@ -24,7 +24,20 @@ After installing, set Hiraku as your default browser so links from other apps ar
 - **Secret mode (v2.1.0)**: open links without leaving history or tab records — for all links, or only for links from chosen apps.
 - **Share targets in the chooser (v2.3.0)**: quick share is gone; apps that accept shared links now appear directly in the chooser as open methods, and you can add or remove them in Settings.
 - **URL security check (v2.1.0)**: warns before opening suspicious links (IP-address hosts, punycode domains, URLs with embedded user info). Can be turned off.
-- **And more**: article mode, tabs & history, desktop site toggle, a dedicated settings screen, and a Japanese / English / Portuguese UI (Settings → Language).
+- **Link processing (v2.4.0)**: ClearURLs-style tracking-parameter removal, FastForward-style redirect bypass, LibRedirect-style frontend redirection, AMP2HTML resolution, and verified-links handling — each can be turned on or off in Settings. (Inspired by LinkSheet; independent reimplementations, see License.)
+- **And more**: article mode, tabs & history, desktop site toggle, a dedicated settings screen, copy-URL (long-press the URL bar, or the button in article mode), and an 8-language UI — Japanese / English / Portuguese / Spanish / Simplified Chinese / Korean / German / French (Settings → Language).
+
+## What's new in v2.4.2
+
+Includes v2.4.0 and v2.4.1 below in spirit — this release is the first published build of the v2.4 series:
+
+- **LinkSheet-style link processing (v2.4.0)**: tracking parameters are stripped (ClearURLs-style), known redirectors are bypassed (FastForward-style), supported sites can be sent to alternative frontends (LibRedirect-style), AMP pages resolve to the canonical page, and verified links are handled — all with individual toggles.
+- **8 languages (v2.4.0)**: Spanish, Simplified Chinese, Korean, German and French join Japanese, English and Portuguese, switchable in-app.
+- **Copy URL (v2.4.0)**: long-press the browser's URL bar, or use the copy button in article mode.
+- **Link-pipeline fixes (v2.4.1)**: the pipeline no longer runs twice (which broke badges and LibRedirect opt-outs), secret rules survive URL rewriting, redirect targets get the safety check, shared-text URLs no longer swallow following Japanese text, and more.
+- **Chooser sheet opens at full height (v2.4.2)**: the URL and title are visible from the start instead of a small strip sliding up. Backdrop blur turns off only while you swipe the sheet down.
+- **Download apps now include 1DM / ADM (v2.4.2)**: the download-app list covers all http/https handlers plus known downloaders (1DM, 1DM+, 1DM Lite, ADM, ADM Pro), and 1DM-family apps receive downloads through their official component.
+- **Overlay menu follows the app language (v2.4.2, PR #2)**, and the overlay bar's surface no longer vanishes on swipe leaving only its text.
 
 ## What's new in v2.3.16
 
@@ -194,7 +207,20 @@ The ad-blocking list is built from the public [pgl.yoyo.org adservers](https://p
 - **シークレットモード（v2.1.0）**：履歴とタブに記録を残さず開けます。全体、または選んだアプリからのリンクだけに適用できます
 - **共有先アプリを選択画面に（v2.3.0）**：クイック共有は廃止し、共有を受け付けるアプリが選択画面に「開き方」として直接並ぶようになりました（設定で追加・削除できます）
 - **URLセキュリティチェック（v2.1.0）**：IPアドレスへのリンク、国際化ドメイン（xn--）、ユーザー情報を含むURLなど、怪しいリンクを開く前に警告します（OFFにもできます）
-- **その他**：記事モード、タブと履歴、デスクトップサイト切替、細かい設定を集約した設定画面、日本語／英語／ポルトガル語の表示切替（設定 → 言語）
+- **リンク処理（v2.4.0）**：ClearURLs方式の追跡パラメータ除去、FastForward方式のリダイレクト回避、LibRedirect方式の代替フロントエンドへの転送、AMP2HTML解決、検証済みリンクの扱い。どれも設定で個別にON/OFFできます（LinkSheetに着想を得た独自再実装。ライセンス節参照）
+- **その他**：記事モード、タブと履歴、デスクトップサイト切替、細かい設定を集約した設定画面、URLコピー（URLバー長押し／記事モードのボタン）、8言語の表示切替（日本語／英語／ポルトガル語／スペイン語／簡体字中国語／韓国語／ドイツ語／フランス語、設定 → 言語）
+
+## v2.4.2の新機能
+
+v2.4.0・v2.4.1の内容を含む、v2.4系の初公開版です。
+
+- **LinkSheet式リンク処理（v2.4.0）**：追跡パラメータ除去、既知リダイレクタの回避、代替フロントエンドへの転送、AMPページの正規ページ解決、検証済みリンクの扱い。個別トグル付き
+- **8言語対応（v2.4.0）**：スペイン語・簡体字中国語・韓国語・ドイツ語・フランス語が加わり、アプリ内で切り替えられます
+- **URLコピー（v2.4.0）**：ブラウザのURLバー長押し、または記事モードのボタンから
+- **リンクパイプラインのバグ修正（v2.4.1）**：二重実行でバッジやLibRedirect無視が効かなかった問題、書き換え後にシークレットルールが外れる問題、リダイレクト先の安全性チェック漏れ、共有テキストのURLが日本語を飲み込む問題などを修正
+- **選択シートが最初からフル高さで開きます（v2.4.2）**：下端の小さい帯から上がるのではなく、URLとタイトルが見える高さで表示。背景ぼかしは下スワイプ中だけオフになります
+- **ダウンロード用アプリに1DM／ADMが並びます（v2.4.2）**：一覧は全http/httpsハンドラ＋既知ダウンローダー（1DM／1DM+／1DM Lite／ADM／ADM Pro）になり、1DM系へは公式コンポーネント経由で渡します
+- **オーバーレイメニューがアプリ言語に同期（v2.4.2、PR #2）**。重ねてブラウザで下スワイプ時にバーだけ消えて文字が残る問題も修正
 
 ## v2.3.16の新機能
 
