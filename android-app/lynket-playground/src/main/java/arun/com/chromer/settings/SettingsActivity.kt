@@ -21,12 +21,10 @@
 package arun.com.chromer.settings
 
 import android.app.Activity
-import android.app.LocaleManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.LocaleList
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -70,8 +68,10 @@ import androidx.compose.ui.unit.dp
 import arun.com.chromer.apps.AppRulesActivity
 import arun.com.chromer.apps.ChooserItemsActivity
 import arun.com.chromer.apps.SiteRulesActivity
+import arun.com.chromer.apps.VerifiedLinksActivity
 import arun.com.chromer.customtab.CustomTabProviders
 import arun.com.chromer.customtab.LinkPreferences
+import arun.com.chromer.customtab.LocaleHelper
 import arun.com.chromer.history.HistoryStore
 import arun.com.chromer.tabs.TabStore
 import arun.com.chromer.theme.LynketTheme
@@ -129,6 +129,17 @@ fun SettingsScreen(
   var freeResize by remember { mutableStateOf(LinkPreferences.isOverlayFreeResize(context)) }
   var overlayRemember by remember { mutableStateOf(LinkPreferences.isOverlayRemember(context)) }
   var passthroughTap by remember { mutableStateOf(LinkPreferences.isPassthroughTapEnabled(context)) }
+  var clearUrls by remember { mutableStateOf(LinkPreferences.isClearUrlsEnabled(context)) }
+  var fastForward by remember { mutableStateOf(LinkPreferences.isFastForwardEnabled(context)) }
+  var embedResolve by remember { mutableStateOf(LinkPreferences.isEmbedResolveEnabled(context)) }
+  var followRedirects by remember { mutableStateOf(LinkPreferences.isFollowRedirectsEnabled(context)) }
+  var amp2Html by remember { mutableStateOf(LinkPreferences.isAmp2HtmlEnabled(context)) }
+  var libRedirect by remember { mutableStateOf(LinkPreferences.isLibRedirectEnabled(context)) }
+  var chooserGrid by remember { mutableStateOf(LinkPreferences.isChooserGridMode(context)) }
+  var showPackages by remember { mutableStateOf(LinkPreferences.isShowPackageNames(context)) }
+  var disableToasts by remember { mutableStateOf(LinkPreferences.isDisableToasts(context)) }
+  var incognitoKill by remember { mutableStateOf(LinkPreferences.isIncognitoKillSwitch(context)) }
+  var forceExternal by remember { mutableStateOf(LinkPreferences.isForceDisableInAppBrowser(context)) }
 
   val exportLauncher = rememberLauncherForActivityResult(
     ActivityResultContracts.CreateDocument("application/json")
@@ -390,6 +401,24 @@ fun SettingsScreen(
             secretGlobal = it
           }
         )
+        SwitchRow(
+          title = stringResource(R.string.settings_incognito_kill),
+          description = stringResource(R.string.settings_incognito_kill_desc),
+          checked = incognitoKill,
+          onCheckedChange = {
+            LinkPreferences.setIncognitoKillSwitch(context, it)
+            incognitoKill = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_force_external),
+          description = stringResource(R.string.settings_force_external_desc),
+          checked = forceExternal,
+          onCheckedChange = {
+            LinkPreferences.setForceDisableInAppBrowser(context, it)
+            forceExternal = it
+          }
+        )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedButton(
           onClick = {
@@ -408,11 +437,104 @@ fun SettingsScreen(
         )
       }
 
+      SettingsCard(title = stringResource(R.string.settings_link_processing)) {
+        SwitchRow(
+          title = stringResource(R.string.settings_clearurls),
+          description = stringResource(R.string.settings_clearurls_desc),
+          checked = clearUrls,
+          onCheckedChange = {
+            LinkPreferences.setClearUrlsEnabled(context, it)
+            clearUrls = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_fastforward),
+          description = stringResource(R.string.settings_fastforward_desc),
+          checked = fastForward,
+          onCheckedChange = {
+            LinkPreferences.setFastForwardEnabled(context, it)
+            fastForward = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_embed_resolve),
+          description = stringResource(R.string.settings_embed_resolve_desc),
+          checked = embedResolve,
+          onCheckedChange = {
+            LinkPreferences.setEmbedResolveEnabled(context, it)
+            embedResolve = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_follow_redirects),
+          description = stringResource(R.string.settings_follow_redirects_desc),
+          checked = followRedirects,
+          onCheckedChange = {
+            LinkPreferences.setFollowRedirectsEnabled(context, it)
+            followRedirects = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_amp2html),
+          description = stringResource(R.string.settings_amp2html_desc),
+          checked = amp2Html,
+          onCheckedChange = {
+            LinkPreferences.setAmp2HtmlEnabled(context, it)
+            amp2Html = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_libredirect),
+          description = stringResource(R.string.settings_libredirect_desc),
+          checked = libRedirect,
+          onCheckedChange = {
+            LinkPreferences.setLibRedirectEnabled(context, it)
+            libRedirect = it
+          }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+          onClick = {
+            context.startActivity(Intent(context, VerifiedLinksActivity::class.java))
+          }
+          modifier = Modifier.fillMaxWidth()
+        ) {
+          Text(stringResource(R.string.verified_links_title))
+        }
+      }
+
       SettingsCard(title = stringResource(R.string.settings_chooser)) {
         Text(
           text = stringResource(R.string.settings_chooser_desc),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_chooser_grid),
+          description = stringResource(R.string.settings_chooser_grid_desc),
+          checked = chooserGrid,
+          onCheckedChange = {
+            LinkPreferences.setChooserGridMode(context, it)
+            chooserGrid = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_show_packages),
+          description = stringResource(R.string.settings_show_packages_desc),
+          checked = showPackages,
+          onCheckedChange = {
+            LinkPreferences.setShowPackageNames(context, it)
+            showPackages = it
+          }
+        )
+        SwitchRow(
+          title = stringResource(R.string.settings_disable_toasts),
+          description = stringResource(R.string.settings_disable_toasts_desc),
+          checked = disableToasts,
+          onCheckedChange = {
+            LinkPreferences.setDisableToasts(context, it)
+            disableToasts = it
+          }
         )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedButton(
@@ -431,12 +553,17 @@ fun SettingsScreen(
             "ja" -> stringResource(R.string.lang_ja)
             "en" -> "English"
             "pt" -> "Português"
+            "es" -> "Español"
+            "zh-CN" -> "简体中文"
+            "ko" -> "한국어"
+            "de" -> "Deutsch"
+            "fr" -> "Français"
             else -> stringResource(R.string.lang_system)
           },
           onClick = { selectPopup = "lang" }
         )
         Text(
-          text = stringResource(R.string.settings_language_desc),
+          text = stringResource(R.string.settings_language_desc_v2),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -589,20 +716,21 @@ fun SettingsScreen(
           GlassOption(label = stringResource(R.string.lang_system)),
           GlassOption(label = stringResource(R.string.lang_ja)),
           GlassOption(label = "English"),
-          GlassOption(label = "Português")
+          GlassOption(label = "Português"),
+          GlassOption(label = "Español"),
+          GlassOption(label = "简体中文"),
+          GlassOption(label = "한국어"),
+          GlassOption(label = "Deutsch"),
+          GlassOption(label = "Français")
         ),
-        selectedIndex = when (language) {
-          "ja" -> 1
-          "en" -> 2
-          "pt" -> 3
-          else -> 0
-        },
+        selectedIndex = LocaleHelper.SUPPORTED_LANGUAGES.indexOf(language).coerceAtLeast(0),
         onSelect = { index ->
-          val value = listOf("system", "ja", "en", "pt")[index]
+          val value = LocaleHelper.SUPPORTED_LANGUAGES[index]
           LinkPreferences.setLanguage(context, value)
           language = value
           applyLanguage(context, value)
           selectPopup = null
+          (context as? Activity)?.recreate()
         },
         onDismiss = { selectPopup = null }
       )
@@ -696,14 +824,5 @@ private fun SwitchRow(
 }
 
 private fun applyLanguage(context: android.content.Context, language: String) {
-  if (Build.VERSION.SDK_INT < 33) return
-  try {
-    val manager = context.getSystemService(LocaleManager::class.java) ?: return
-    manager.applicationLocales = if (language == "system") {
-      LocaleList.getEmptyLocaleList()
-    } else {
-      LocaleList.forLanguageTags(language)
-    }
-  } catch (_: Exception) {
-  }
+  LocaleHelper.apply(context, language)
 }

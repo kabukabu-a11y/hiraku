@@ -21,6 +21,7 @@
 package arun.com.chromer
 
 import android.app.Application
+import arun.com.chromer.customtab.LocaleHelper
 import arun.com.chromer.di.ActivityLifecycleCallbackInjector
 import com.deliveryhero.whetstone.Whetstone
 import com.deliveryhero.whetstone.app.ApplicationComponent
@@ -41,6 +42,7 @@ class Lynket : Application(), ApplicationComponentOwner {
   override fun onCreate() {
     Whetstone.inject(this)
     super.onCreate()
+    LocaleHelper.apply(this)
     registerActivityLifecycleCallbacks(activityLifecycleCallbackInjector)
   }
 }

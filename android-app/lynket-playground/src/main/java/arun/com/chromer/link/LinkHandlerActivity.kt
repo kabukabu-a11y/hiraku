@@ -22,6 +22,8 @@ package arun.com.chromer.link
 
 import android.content.Context
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -31,6 +33,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,6 +51,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -56,6 +60,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -108,6 +114,7 @@ import androidx.compose.ui.unit.dp
 import arun.com.chromer.browser.BrowserActivity
 import arun.com.chromer.customtab.ChooserItem
 import arun.com.chromer.customtab.LinkDispatcher
+import arun.com.chromer.customtab.LinkPipeline
 import arun.com.chromer.customtab.LinkPreferences
 import arun.com.chromer.customtab.OpenMethod
 import arun.com.chromer.customtab.UrlSafety
@@ -218,26 +225,29 @@ class LinkHandlerActivity : ComponentActivity() {
       finish()
       return
     }
+    val pipelineResult = LinkPipeline.processOffline(this, normalized)
+    val processedUrl = pipelineResult.finalUrl
 
     val forced = OpenMethod.fromName(intent.getStringExtra(EXTRA_METHOD))
     val referrer = referrerPackage()
     val secret = intent.getBooleanExtra(EXTRA_SECRET, false) ||
-      LinkPreferences.isSecretForUrl(this, referrer, normalized)
+      LinkPreferences.isIncognitoKillSwitch(this) ||
+      LinkPreferences.isSecretForUrl(this, referrer, processedUrl)
 
     // Safety check: only for links arriving from other apps, not for
     // Hiraku's own internal dispatches.
     if (forced == null &&
-      intent.action == Intent.ACTION_VIEW &&
+      (intent.action == Intent.ACTION_VIEW || intent.action == Intent.ACTION_SEND) &&
       LinkPreferences.isSecurityCheckEnabled(this)
     ) {
-      val warnings = UrlSafety.warnings(normalized)
+      val warnings = UrlSafety.warnings(processedUrl)
       if (warnings.isNotEmpty()) {
         setContent {
           LynketTheme {
             SafetyScreen(
-              url = normalized,
+              url = processedUrl,
               warnings = warnings,
-              onProceed = { proceed(normalized, forced, referrer, secret) },
+              onProceed = { proceed(processedUrl, forced, referrer, secret) },
               onCancel = { finish() }
             )
           }
@@ -246,7 +256,7 @@ class LinkHandlerActivity : ComponentActivity() {
       }
     }
 
-    proceed(normalized, forced, referrer, secret)
+    proceed(processedUrl, forced, referrer, secret)
   }
 
   private fun proceed(
@@ -341,6 +351,13 @@ class LinkHandlerActivity : ComponentActivity() {
     if (intent == null) return null
     val extra = intent.getStringExtra(EXTRA_URL)
     if (!extra.isNullOrBlank()) return extra
+    if (intent.action == Intent.ACTION_SEND) {
+      val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
+      if (!shared.isNullOrBlank()) {
+        val match = Regex("https?://[^\\s]+").find(shared)
+        if (match != null) return match.value
+      }
+    }
     return intent.dataString
   }
 
@@ -377,32 +394,33 @@ class LinkHandlerActivity : ComponentActivity() {
         .clickable { onCancel() },
       contentAlignment = Alignment.BottomCenter
     ) {
-      Card(
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+      val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+      Column(
         modifier = Modifier
           .fillMaxWidth()
+          .padding(horizontal = 10.dp)
+          .widthIn(max = 600.dp)
+          .glassBackground(sheetShape)
           .clickable(enabled = false) { }
+          .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
       ) {
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(20.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
           Text(
             text = stringResource(R.string.safety_title),
-            style = MaterialTheme.typography.titleMedium
+            style = MaterialTheme.typography.titleMedium,
+            color = GlassContent
           )
           for (warning in warnings) {
             Text(
               text = "• " + stringResource(warning),
-              style = MaterialTheme.typography.bodyMedium
+              style = MaterialTheme.typography.bodyMedium,
+              color = GlassContent
             )
           }
           Text(
             text = url,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = GlassContentSecondary,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis
           )
@@ -424,7 +442,6 @@ class LinkHandlerActivity : ComponentActivity() {
               Text(stringResource(R.string.safety_open_anyway))
             }
           }
-        }
       }
     }
   }
@@ -441,6 +458,15 @@ class LinkHandlerActivity : ComponentActivity() {
     val previewEnabled = remember { LinkPreferences.isPreviewEnabled(context) }
     val animLevel = remember { LinkPreferences.getAnimLevel(context) }
     val glassOn = remember { LinkPreferences.isGlassEnabled(context) }
+    val incognitoKill = remember { LinkPreferences.isIncognitoKillSwitch(context) }
+    val gridMode = remember { LinkPreferences.isChooserGridMode(context) }
+    val showPackages = remember { LinkPreferences.isShowPackageNames(context) }
+    val pipelineInitial = remember(url) { LinkPipeline.processOffline(context, url) }
+    var activeUrl by remember(url) { mutableStateOf(pipelineInitial.finalUrl) }
+    var isRedirected by remember { mutableStateOf(false) }
+    var isAmped by remember { mutableStateOf(pipelineInitial.ampResolved) }
+    var isDownloadable by remember { mutableStateOf(pipelineInitial.isDownloadable) }
+    var libRedirectIgnored by remember { mutableStateOf(false) }
     var pageTitle by remember { mutableStateOf<String?>(null) }
     var favicon by remember { mutableStateOf<Bitmap?>(null) }
     var fixForApp by remember { mutableStateOf(false) }
@@ -472,11 +498,29 @@ class LinkHandlerActivity : ComponentActivity() {
 
     LaunchedEffect(url) {
       sheetShown = true
-      if (previewEnabled) {
-        if (!host.isNullOrBlank()) {
-          favicon = loadFavicon(host)
+      if (!incognitoKill && LinkPreferences.isFollowRedirectsEnabled(context) && LinkPipeline.isShortenerHost(activeUrl)) {
+        val expanded = LinkPipeline.followRedirects(context, activeUrl)
+        if (expanded != activeUrl) {
+          activeUrl = expanded
+          isRedirected = true
         }
-        pageTitle = fetchPageTitle(url)
+      }
+      if (!incognitoKill && LinkPreferences.isAmp2HtmlEnabled(context) && LinkPipeline.isAmpCandidate(activeUrl)) {
+        val canonical = LinkPipeline.resolveAmpCanonical(context, activeUrl)
+        if (canonical != null && canonical != activeUrl) {
+          activeUrl = canonical
+          isAmped = true
+        }
+      }
+      if (!incognitoKill) {
+        isDownloadable = LinkPipeline.checkDownloadable(activeUrl)
+      }
+      if (previewEnabled && !incognitoKill) {
+        val activeHost = try { Uri.parse(activeUrl).host } catch (_: Exception) { host }
+        if (!activeHost.isNullOrBlank()) {
+          favicon = loadFavicon(activeHost)
+        }
+        pageTitle = fetchPageTitle(activeUrl)
       }
     }
 
@@ -511,25 +555,25 @@ class LinkHandlerActivity : ComponentActivity() {
             }
           }
           if (method != OpenMethod.CANCEL && !secretOn) {
-            HistoryStore.record(context, url, pageTitle ?: url)
+            HistoryStore.record(context, activeUrl, pageTitle ?: activeUrl)
           }
-          LinkDispatcher.open(activity, url, method, secretOn)
+          LinkDispatcher.open(activity, activeUrl, method, secretOn)
           finish()
         }
         is ChooserItem.ShareItem -> {
           if (!secretOn) {
-            HistoryStore.record(context, url, pageTitle ?: url)
+            HistoryStore.record(context, activeUrl, pageTitle ?: activeUrl)
           }
           val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, url)
+            putExtra(Intent.EXTRA_TEXT, activeUrl)
             setPackage(item.packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
           try {
             context.startActivity(send)
           } catch (_: Exception) {
-            LinkDispatcher.shareSystem(context, url)
+            LinkDispatcher.shareSystem(context, activeUrl)
           }
           finish()
         }
@@ -733,14 +777,14 @@ class LinkHandlerActivity : ComponentActivity() {
                       }
                       Column(modifier = Modifier.weight(1f)) {
                         Text(
-                          text = pageTitle?.takeIf { it.isNotBlank() } ?: url,
+                          text = pageTitle?.takeIf { it.isNotBlank() } ?: activeUrl,
                           style = MaterialTheme.typography.bodyLarge,
                           color = GlassContent,
                           maxLines = 2,
                           overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                          text = url,
+                          text = activeUrl,
                           style = MaterialTheme.typography.bodySmall,
                           color = GlassContentSecondary,
                           maxLines = 1,
@@ -750,12 +794,128 @@ class LinkHandlerActivity : ComponentActivity() {
                     }
                   } else {
                     Text(
-                      text = url,
+                      text = activeUrl,
                       style = MaterialTheme.typography.bodySmall,
                       color = GlassContentSecondary,
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis
                     )
+                  }
+                  // v2.4.0 LinkSheet pipeline badges & quick action bar
+                  if (pipelineInitial.cleanedCount > 0 || pipelineInitial.fastForwarded || (pipelineInitial.libRedirectService != null && !libRedirectIgnored) || isRedirected || isAmped) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                      modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                      horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                      if (pipelineInitial.cleanedCount > 0) {
+                        Text(stringResource(R.string.badge_clearurls, pipelineInitial.cleanedCount), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                      }
+                      if (pipelineInitial.fastForwarded) {
+                        Text(stringResource(R.string.badge_fastforward), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                      }
+                      if (pipelineInitial.libRedirectService != null && !libRedirectIgnored) {
+                        Text(stringResource(R.string.badge_libredirect), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                      }
+                      if (isRedirected) {
+                        Text(stringResource(R.string.badge_redirected), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                      }
+                      if (isAmped) {
+                        Text(stringResource(R.string.badge_amp2html), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                      }
+                    }
+                  }
+                  Spacer(modifier = Modifier.height(8.dp))
+                  Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                  ) {
+                    Text(
+                      text = stringResource(R.string.action_copy_url),
+                      style = MaterialTheme.typography.labelMedium,
+                      color = GlassContent,
+                      modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .clickable {
+                          val cm = context.getSystemService(ClipboardManager::class.java)
+                          cm?.setPrimaryClip(ClipData.newPlainText("url", activeUrl))
+                          if (!LinkPreferences.isDisableToasts(context)) {
+                            Toast.makeText(context, context.getString(R.string.link_copied), Toast.LENGTH_SHORT).show()
+                          }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                    if (isDownloadable) {
+                      Text(
+                        text = stringResource(R.string.action_download),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GlassContent,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(Color.White.copy(alpha = 0.14f))
+                          .clickable {
+                            LinkDispatcher.handleDownload(context, activeUrl, null, null, null)
+                            finish()
+                          }
+                          .padding(horizontal = 10.dp, vertical = 6.dp)
+                      )
+                    }
+                    if (pipelineInitial.urlBeforeLibRedirect != null && !libRedirectIgnored) {
+                      Text(
+                        text = stringResource(R.string.action_ignore_libredirect),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GlassContent,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(Color.White.copy(alpha = 0.14f))
+                          .clickable {
+                            activeUrl = pipelineInitial.urlBeforeLibRedirect
+                            libRedirectIgnored = true
+                          }
+                          .padding(horizontal = 10.dp, vertical = 6.dp)
+                      )
+                    }
+                    if (!isRedirected && LinkPipeline.isShortenerHost(activeUrl)) {
+                      Text(
+                        text = stringResource(R.string.action_follow_redirect),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GlassContent,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(Color.White.copy(alpha = 0.14f))
+                          .clickable {
+                            scope.launch {
+                              val expanded = LinkPipeline.followRedirects(context, activeUrl)
+                              if (expanded != activeUrl) {
+                                activeUrl = expanded
+                                isRedirected = true
+                              }
+                            }
+                          }
+                          .padding(horizontal = 10.dp, vertical = 6.dp)
+                      )
+                    }
+                    if (!isAmped && LinkPipeline.isAmpCandidate(activeUrl)) {
+                      Text(
+                        text = stringResource(R.string.action_amp2html),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = GlassContent,
+                        modifier = Modifier
+                          .clip(RoundedCornerShape(10.dp))
+                          .background(Color.White.copy(alpha = 0.14f))
+                          .clickable {
+                            scope.launch {
+                              val canonical = LinkPipeline.resolveAmpCanonical(context, activeUrl)
+                              if (canonical != null && canonical != activeUrl) {
+                                activeUrl = canonical
+                                isAmped = true
+                              }
+                            }
+                          }
+                          .padding(horizontal = 10.dp, vertical = 6.dp)
+                      )
+                    }
                   }
                   if (securityCheckOn) {
                     Spacer(modifier = Modifier.height(6.dp))
@@ -873,6 +1033,7 @@ class LinkHandlerActivity : ComponentActivity() {
                 Column(
                   modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .pointerInput(items.size) {
                       var startY = 0f
                       var totalDrag = 0f
@@ -899,8 +1060,21 @@ class LinkHandlerActivity : ComponentActivity() {
                       )
                     }
                 ) {
-                  items.forEach { item ->
-                    ChooserRow(item = item, onClick = { choose(item) })
+                  if (gridMode) {
+                    items.chunked(2).forEach { pair ->
+                      Row(modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { item ->
+                          Box(modifier = Modifier.weight(1f)) {
+                            ChooserRow(item = item, showPackage = showPackages, onClick = { choose(item) })
+                          }
+                        }
+                        if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+                      }
+                    }
+                  } else {
+                    items.forEach { item ->
+                      ChooserRow(item = item, showPackage = showPackages, onClick = { choose(item) })
+                    }
                   }
                 }
               }
@@ -912,7 +1086,7 @@ class LinkHandlerActivity : ComponentActivity() {
   }
 
   @Composable
-  private fun ChooserRow(item: ChooserItem, onClick: () -> Unit) {
+  private fun ChooserRow(item: ChooserItem, showPackage: Boolean = false, onClick: () -> Unit) {
     val context = LocalContext.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -946,15 +1120,23 @@ class LinkHandlerActivity : ComponentActivity() {
             MethodGlyph(method)
           }
           Spacer(modifier = Modifier.width(14.dp))
-          Text(
-            text = method.displayLabel(context),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (method == OpenMethod.CANCEL) {
-              Color(0xFFFF453A)
-            } else {
-              GlassContent
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = method.displayLabel(context),
+              style = MaterialTheme.typography.bodyLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = if (method == OpenMethod.CANCEL) {
+                Color(0xFFFF453A)
+              } else {
+                GlassContent
+              }
+            )
+            val pkg = method.iconPackage(context)
+            if (showPackage && !pkg.isNullOrBlank()) {
+              Text(text = pkg, style = MaterialTheme.typography.labelSmall, color = GlassContentSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-          )
+          }
         }
         is ChooserItem.ShareItem -> {
           val icon = rememberAppIcon(item.packageName)
@@ -970,11 +1152,18 @@ class LinkHandlerActivity : ComponentActivity() {
             MethodGlyph(OpenMethod.SHARE)
           }
           Spacer(modifier = Modifier.width(14.dp))
-          Text(
-            text = appLabel(context, item.packageName),
-            style = MaterialTheme.typography.bodyLarge,
-            color = GlassContent
-          )
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = appLabel(context, item.packageName),
+              style = MaterialTheme.typography.bodyLarge,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              color = GlassContent
+            )
+            if (showPackage) {
+              Text(text = item.packageName, style = MaterialTheme.typography.labelSmall, color = GlassContentSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+          }
         }
       }
     }

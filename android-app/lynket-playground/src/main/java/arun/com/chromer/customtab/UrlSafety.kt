@@ -41,6 +41,9 @@ object UrlSafety {
       return emptyList()
     }
     val result = mutableListOf<Int>()
+    if (uri.scheme?.equals("http", ignoreCase = true) == true) {
+      result.add(R.string.safety_http_plain)
+    }
     val host = uri.host?.lowercase().orEmpty()
     if (host.isNotBlank()) {
       if (isIpLiteral(host)) {
@@ -58,11 +61,18 @@ object UrlSafety {
 
   private fun isIpLiteral(host: String): Boolean {
     if (host.contains(':')) return true // IPv6 literal
+    if (host.startsWith("0x") && host.length > 2 && host.drop(2).all { it in '0'..'9' || it in 'a'..'f' }) return true
+    if (host.all { it.isDigit() } && host.toLongOrNull() != null) return true
     val parts = host.split('.')
     if (parts.size != 4) return false
     return parts.all { part ->
-      part.isNotEmpty() && part.all { it.isDigit() } &&
-        (part.toIntOrNull() ?: 256) in 0..255
+      if (part.isEmpty()) return@all false
+      val parsed = when {
+        part.startsWith("0x") -> part.drop(2).toIntOrNull(16)
+        part.length > 1 && part.startsWith("0") -> part.toIntOrNull(8)
+        else -> part.toIntOrNull()
+      }
+      parsed != null && parsed in 0..255
     }
   }
 }

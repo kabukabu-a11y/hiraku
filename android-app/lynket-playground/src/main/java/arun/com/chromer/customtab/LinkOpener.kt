@@ -1040,6 +1040,98 @@ object LinkPreferences {
     }
     return true
   }
+
+  // ----- v2.4.0: LinkSheet integration preferences -----
+
+  private const val KEY_CLEARURLS_ENABLED = "clearurls_enabled"
+  private const val KEY_FASTFORWARD_ENABLED = "fastforward_enabled"
+  private const val KEY_EMBED_RESOLVE_ENABLED = "embed_resolve_enabled"
+  private const val KEY_FOLLOW_REDIRECTS_ENABLED = "follow_redirects_enabled"
+  private const val KEY_AMP2HTML_ENABLED = "amp2html_enabled"
+  private const val KEY_LIBREDIRECT_ENABLED = "libredirect_enabled"
+  private const val KEY_CHOOSER_GRID_MODE = "chooser_grid_mode"
+  private const val KEY_SHOW_PACKAGE_NAMES = "show_package_names"
+  private const val KEY_DISABLE_TOASTS = "disable_toasts"
+  private const val KEY_INCOGNITO_KILL_SWITCH = "incognito_kill_switch"
+  private const val KEY_FORCE_DISABLE_INAPP = "force_disable_inapp"
+
+  fun isClearUrlsEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_CLEARURLS_ENABLED, true)
+
+  fun setClearUrlsEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_CLEARURLS_ENABLED, enabled).apply()
+
+  fun isFastForwardEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_FASTFORWARD_ENABLED, true)
+
+  fun setFastForwardEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_FASTFORWARD_ENABLED, enabled).apply()
+
+  fun isEmbedResolveEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_EMBED_RESOLVE_ENABLED, false)
+
+  fun setEmbedResolveEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_EMBED_RESOLVE_ENABLED, enabled).apply()
+
+  fun isFollowRedirectsEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_FOLLOW_REDIRECTS_ENABLED, false)
+
+  fun setFollowRedirectsEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_FOLLOW_REDIRECTS_ENABLED, enabled).apply()
+
+  fun isAmp2HtmlEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_AMP2HTML_ENABLED, false)
+
+  fun setAmp2HtmlEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_AMP2HTML_ENABLED, enabled).apply()
+
+  fun isLibRedirectEnabled(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_LIBREDIRECT_ENABLED, false)
+
+  fun setLibRedirectEnabled(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_LIBREDIRECT_ENABLED, enabled).apply()
+
+  fun isLibRedirectServiceEnabled(context: Context, serviceId: String): Boolean =
+    prefs(context).getBoolean("libredirect_service_$serviceId", true)
+
+  fun setLibRedirectServiceEnabled(context: Context, serviceId: String, enabled: Boolean) =
+    prefs(context).edit().putBoolean("libredirect_service_$serviceId", enabled).apply()
+
+  fun getLibRedirectInstance(context: Context, serviceId: String): String? =
+    prefs(context).getString("libredirect_instance_$serviceId", null)
+
+  fun setLibRedirectInstance(context: Context, serviceId: String, instance: String?) =
+    prefs(context).edit().putString("libredirect_instance_$serviceId", instance).apply()
+
+  fun isChooserGridMode(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_CHOOSER_GRID_MODE, false)
+
+  fun setChooserGridMode(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_CHOOSER_GRID_MODE, enabled).apply()
+
+  fun isShowPackageNames(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_SHOW_PACKAGE_NAMES, false)
+
+  fun setShowPackageNames(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_SHOW_PACKAGE_NAMES, enabled).apply()
+
+  fun isDisableToasts(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_DISABLE_TOASTS, false)
+
+  fun setDisableToasts(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_DISABLE_TOASTS, enabled).apply()
+
+  fun isIncognitoKillSwitch(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_INCOGNITO_KILL_SWITCH, false)
+
+  fun setIncognitoKillSwitch(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_INCOGNITO_KILL_SWITCH, enabled).apply()
+
+  fun isForceDisableInAppBrowser(context: Context): Boolean =
+    prefs(context).getBoolean(KEY_FORCE_DISABLE_INAPP, false)
+
+  fun setForceDisableInAppBrowser(context: Context, enabled: Boolean) =
+    prefs(context).edit().putBoolean(KEY_FORCE_DISABLE_INAPP, enabled).apply()
 }
 
 /**

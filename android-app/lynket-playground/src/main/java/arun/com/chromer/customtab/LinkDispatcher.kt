@@ -43,6 +43,12 @@ object LinkDispatcher {
   private fun overlayPermissionMessage(context: Context): String =
     context.getString(R.string.overlay_permission_required)
 
+  private fun showToast(context: Context, message: String, duration: Int = Toast.LENGTH_SHORT) {
+    if (!LinkPreferences.isDisableToasts(context)) {
+      Toast.makeText(context, message, duration).show()
+    }
+  }
+
   fun open(activity: Activity, url: String, method: OpenMethod, secret: Boolean = false) {
     when (method) {
       OpenMethod.CUSTOM_TAB_PRIMARY -> {
@@ -142,7 +148,7 @@ object LinkDispatcher {
     if (OverlayService.open(context, url, peek, secret)) {
       return
     }
-    Toast.makeText(context, overlayPermissionMessage(context), Toast.LENGTH_LONG).show()
+    showToast(context, overlayPermissionMessage(context), Toast.LENGTH_LONG)
     try {
       context.startActivity(
         OverlayService.createPermissionIntent(context)
@@ -157,7 +163,14 @@ object LinkDispatcher {
     if (BubbleService.open(context, url, secret)) {
       return
     }
-    Toast.makeText(context, overlayPermissionMessage(context), Toast.LENGTH_LONG).show()
+    showToast(context, overlayPermissionMessage(context), Toast.LENGTH_LONG)
+    try {
+      context.startActivity(
+        OverlayService.createPermissionIntent(context)
+          .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      )
+    } catch (_: Exception) {
+    }
     openInApp(context, url, secret)
   }
 
@@ -187,18 +200,20 @@ object LinkDispatcher {
             .setPackage(downloadApp)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
-        Toast.makeText(
-          context,
-          context.getString(R.string.download_started),
-          Toast.LENGTH_SHORT
-        ).show()
+        showToast(context, context.getString(R.string.download_started))
         return
       } catch (_: Exception) {
       }
     }
+    val parsed = Uri.parse(url)
+    val scheme = parsed.scheme?.lowercase()
+    if (scheme != "http" && scheme != "https") {
+      showToast(context, context.getString(R.string.download_failed))
+      return
+    }
     try {
       val manager = context.getSystemService(DownloadManager::class.java)
-      val request = DownloadManager.Request(Uri.parse(url))
+      val request = DownloadManager.Request(parsed)
       request.setMimeType(mimeType)
       if (!userAgent.isNullOrBlank()) {
         request.addRequestHeader("User-Agent", userAgent)
@@ -212,12 +227,9 @@ object LinkDispatcher {
         DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
       )
       manager.enqueue(request)
-      Toast.makeText(
-        context,
-        context.getString(R.string.download_started),
-        Toast.LENGTH_SHORT
-      ).show()
+      showToast(context, context.getString(R.string.download_started))
     } catch (_: Exception) {
+      showToast(context, context.getString(R.string.download_failed))
     }
   }
 
