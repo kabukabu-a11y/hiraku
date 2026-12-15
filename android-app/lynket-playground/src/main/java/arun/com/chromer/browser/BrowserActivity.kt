@@ -46,7 +46,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -168,7 +170,7 @@ class BrowserActivity : ComponentActivity() {
     return intent.dataString
   }
 
-  @OptIn(ExperimentalMaterial3Api::class)
+  @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
   @SuppressLint("SetJavaScriptEnabled")
   @Composable
   private fun BrowserScreen(initialUrl: String, secret: Boolean = false) {
@@ -212,10 +214,22 @@ class BrowserActivity : ComponentActivity() {
         Column(
           modifier = Modifier
             .weight(1f)
-            .clickable {
-              urlEditText = currentUrl
-              urlEditVisible = true
-            }
+            .combinedClickable(
+              onClick = {
+                urlEditText = currentUrl
+                urlEditVisible = true
+              },
+              onLongClick = {
+                try {
+                  val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                  clipboard.setPrimaryClip(ClipData.newPlainText("URL", currentUrl))
+                  if (!LinkPreferences.isDisableToasts(context)) {
+                    Toast.makeText(context, context.getString(R.string.link_copied), Toast.LENGTH_SHORT).show()
+                  }
+                } catch (_: Exception) {
+                }
+              }
+            )
         ) {
           if (secret) {
             Text(

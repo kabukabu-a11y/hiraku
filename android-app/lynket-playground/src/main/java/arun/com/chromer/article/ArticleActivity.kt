@@ -21,6 +21,8 @@
 package arun.com.chromer.article
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -57,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.viewinterop.AndroidView
 import arun.com.chromer.browser.BrowserActivity
+import arun.com.chromer.customtab.LinkPreferences
 import arun.com.chromer.theme.LynketTheme
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -101,6 +104,18 @@ private fun ArticleScreen(url: String, onBack: () -> Unit) {
           }
         },
         actions = {
+          TextButton(onClick = {
+            try {
+              val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+              clipboard.setPrimaryClip(ClipData.newPlainText("URL", url))
+              if (!LinkPreferences.isDisableToasts(context)) {
+                Toast.makeText(context, context.getString(R.string.link_copied), Toast.LENGTH_SHORT).show()
+              }
+            } catch (_: Exception) {
+            }
+          }) {
+            Text(stringResource(R.string.menu_copy_link))
+          }
           TextButton(onClick = {
             context.startActivity(BrowserActivity.createDirectIntent(context, url))
           }) {
