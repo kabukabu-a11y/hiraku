@@ -163,6 +163,7 @@ Includes everything from v2.3.9 below (its build failed on a one-line typo; fixe
 ## License
 
 GPLv3. Hiraku is a fork of [Lynket](https://github.com/arunkumar9t2/lynket-browser) by Arunkumar (GPLv3); upstream copyright notices are preserved in the source files.
+The link-processing features added in v2.4.0 (ClearURLs-style tracking parameter removal, FastForward-style redirect bypass, LibRedirect-style frontend redirection, AMP2HTML resolution, and verified-links handling) are inspired by [LinkSheet](https://github.com/LinkSheet/LinkSheet) by 1fexd and contributors, which is licensed under the LPL (string resources under GPL-3.0). They are independent reimplementations; no LinkSheet source code is included in Hiraku.
 The ad-blocking list is built from the public [pgl.yoyo.org adservers](https://pgl.yoyo.org/adservers/) list.
 
 ---
@@ -332,4 +333,5 @@ The ad-blocking list is built from the public [pgl.yoyo.org adservers](https://p
 ## ライセンス
 
 GPLv3。Hirakuは Arunkumar 氏の [Lynket](https://github.com/arunkumar9t2/lynket-browser)（GPLv3）のフォークです。上流の著作権表示はソースファイル内に保持しています。
+v2.4.0で追加したリンク処理機能（ClearURLs方式の追跡パラメータ除去、FastForward方式のリダイレクト回避、LibRedirect方式の代替フロントエンドへの転送、AMP2HTML解決、検証済みリンクの扱い）は、1fexd氏とコントリビューターによる [LinkSheet](https://github.com/LinkSheet/LinkSheet)（LPL、文字列リソースはGPL-3.0）に着想を得たものです。いずれも独自の再実装で、LinkSheetのソースコードは含まれていません。
 広告ブロックのリストは [pgl.yoyo.org adservers](https://pgl.yoyo.org/adservers/) の公開リストをもとに作成しています。
