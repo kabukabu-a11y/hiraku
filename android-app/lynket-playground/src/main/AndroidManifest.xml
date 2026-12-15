@@ -34,6 +34,19 @@
     <intent>
       <action android:name="android.support.customtabs.action.CustomTabsService" />
     </intent>
+    <!-- Download managers (1DM / ADM): they receive downloads via an
+         explicit component, not a browsable VIEW filter, so they are
+         invisible to package queries unless declared here (API 30+). -->
+    <package android:name="idm.internet.download.manager" />
+    <package android:name="idm.internet.download.manager.plus" />
+    <package android:name="idm.internet.download.manager.adm.lite" />
+    <package android:name="com.dv.adm" />
+    <package android:name="com.dv.adm.pay" />
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.DEFAULT" />
+      <data android:scheme="https" />
+    </intent>
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />

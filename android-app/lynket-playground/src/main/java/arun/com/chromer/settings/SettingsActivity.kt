@@ -600,7 +600,7 @@ fun SettingsScreen(
       }
 
       SettingsCard(title = stringResource(R.string.settings_download)) {
-        val downloadProviders = remember { CustomTabProviders.findProviders(context) }
+        val downloadProviders = remember { CustomTabProviders.findDownloadApps(context) }
         GlassSelectRow(
           label = stringResource(R.string.settings_download_app),
           description = stringResource(R.string.settings_download_app_desc),
@@ -735,7 +735,7 @@ fun SettingsScreen(
         onDismiss = { selectPopup = null }
       )
       "download" -> {
-        val providers = CustomTabProviders.findProviders(context)
+        val providers = CustomTabProviders.findDownloadApps(context)
         // Each row shows its app's icon on the left (item 77).
         val options = mutableListOf(
           GlassOption(label = stringResource(R.string.download_app_system))

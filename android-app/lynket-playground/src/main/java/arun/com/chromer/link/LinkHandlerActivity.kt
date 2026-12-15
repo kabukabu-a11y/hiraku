@@ -45,7 +45,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -64,6 +63,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -602,7 +603,26 @@ class LinkHandlerActivity : ComponentActivity() {
     // Continuous expand / collapse: the handle drag moves the
     // fraction directly, and releasing springs to the nearer end.
     val scope = rememberCoroutineScope()
+    // The sheet starts fully expanded (preview URL/title visible);
+    // it no longer slides in from a small strip at the bottom.
     val expandAnim = remember { Animatable(1f) }
+    // Backdrop blur is off only while the sheet is being swiped
+    // down (closing); normal display keeps the blur.
+    var sheetSwipeDown by remember { mutableStateOf(false) }
+    LaunchedEffect(sheetSwipeDown, glassOn) {
+      if (Build.VERSION.SDK_INT >= 31 && glassOn) {
+        try {
+          if (sheetSwipeDown) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply { blurBehindRadius = 0 }
+          } else {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply { blurBehindRadius = 64 }
+          }
+        } catch (_: Exception) {
+        }
+      }
+    }
     var expandTarget by remember { mutableStateOf(1f) }
     var fullExtraPx by remember { mutableStateOf(1) }
     fun settleExpand(target: Float) {
@@ -678,11 +698,10 @@ class LinkHandlerActivity : ComponentActivity() {
         enter = when (animLevel) {
           LinkPreferences.ANIM_OFF -> EnterTransition.None
           LinkPreferences.ANIM_WEAK -> fadeIn(tween(150))
-          else -> slideInVertically(
-            // Glasmio's sheet spring (1, 300) (v2.3.2 item 78c).
-            animationSpec = IosMotion.SHEET_OFFSET,
-            initialOffsetY = { it }
-          ) + fadeIn(tween(200))
+          // No slide-in: the sheet appears at its full height
+          // (URL/title visible) right away instead of rising
+          // from a small strip at the bottom edge.
+          else -> fadeIn(tween(200))
         },
         // The sheet previously vanished instantly on dismiss;
         // give it the same sourced spring on the way out
@@ -703,6 +722,9 @@ class LinkHandlerActivity : ComponentActivity() {
         Column(
           modifier = Modifier
             .fillMaxWidth()
+            .heightIn(
+              min = (LocalConfiguration.current.screenHeightDp * 0.7f).dp
+            )
             .glassBackground(sheetShape)
             .clickable(enabled = false) { }
             .padding(horizontal = 16.dp)
@@ -718,14 +740,17 @@ class LinkHandlerActivity : ComponentActivity() {
                 detectVerticalDragGestures(
                   onDragStart = { },
                   onVerticalDrag = { _, dragAmount ->
+                    if (dragAmount > 0f) sheetSwipeDown = true
                     val delta = -dragAmount / fullExtraPx.coerceAtLeast(1)
                     val next = (expandAnim.value + delta).coerceIn(0f, 1f)
                     scope.launch { expandAnim.snapTo(next) }
                   },
                   onDragEnd = {
+                    sheetSwipeDown = false
                     settleExpand(if (expandAnim.value > 0.5f) 1f else 0f)
                   },
                   onDragCancel = {
+                    sheetSwipeDown = false
                     settleExpand(expandTarget)
                   }
                 )

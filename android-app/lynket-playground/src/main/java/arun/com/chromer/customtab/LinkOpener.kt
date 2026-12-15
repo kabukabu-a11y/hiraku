@@ -1240,6 +1240,68 @@ object CustomTabProviders {
     }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
   }
 
+  /**
+   * Apps that can receive a download link: every http/https VIEW
+   * handler (browsers, whether or not they expose Custom Tabs)
+   * plus known downloader apps such as 1DM, which do not show up
+   * in the Custom Tabs provider list. Used by the "download app"
+   * setting only; Custom Tab provider resolution is unchanged.
+   */
+  @Suppress("DEPRECATION")
+  fun findDownloadApps(context: Context): List<ProviderInfo> {
+    val packageManager = context.packageManager
+    val packages = LinkedHashSet<String>()
+    for (provider in findProviders(context)) {
+      packages.add(provider.packageName)
+    }
+    // All VIEW handlers for web links, with and without the
+    // BROWSABLE category (downloader apps often omit it).
+    for (scheme in listOf("http", "https")) {
+      for (browsable in listOf(true, false)) {
+        try {
+          val viewIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("$scheme://www.example.com/file.zip")
+          ).apply {
+            addCategory(Intent.CATEGORY_DEFAULT)
+            if (browsable) addCategory(Intent.CATEGORY_BROWSABLE)
+          }
+          for (resolveInfo in packageManager.queryIntentActivities(viewIntent, 0)) {
+            val pkg = resolveInfo.activityInfo?.packageName ?: continue
+            if (pkg != context.packageName) packages.add(pkg)
+          }
+        } catch (_: Exception) {
+        }
+      }
+    }
+    // Known download managers that may not declare a VIEW filter
+    // for plain web links at all (declared in <queries>).
+    for (pkg in KNOWN_DOWNLOADERS) {
+      if (pkg == context.packageName || packages.contains(pkg)) continue
+      try {
+        packageManager.getPackageInfo(pkg, 0)
+        packages.add(pkg)
+      } catch (_: Exception) {
+      }
+    }
+    return packages.map { pkg ->
+      val label = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+      } catch (_: Exception) {
+        pkg
+      }
+      ProviderInfo(packageName = pkg, label = label)
+    }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+  }
+
+  private val KNOWN_DOWNLOADERS = listOf(
+    "idm.internet.download.manager",        // 1DM
+    "idm.internet.download.manager.plus",   // 1DM+
+    "idm.internet.download.manager.adm.lite", // 1DM Lite
+    "com.dv.adm",                           // ADM
+    "com.dv.adm.pay"                        // ADM Pro
+  )
+
   fun getSystemDefaultProvider(context: Context): String? {
     return CustomTabsClient.getPackageName(context, null)
   }

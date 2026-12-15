@@ -206,10 +206,24 @@ object LinkDispatcher {
     val downloadApp = LinkPreferences.getDownloadApp(context)
     if (downloadApp != null) {
       try {
+        // 1DM/1DM+/1DM Lite take downloads through their explicit
+        // Downloader component (official developer FAQ); a plain
+        // package VIEW would just open their browser instead.
+        val intent = if (downloadApp.startsWith("idm.internet.download.manager")) {
+          Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            component = android.content.ComponentName(
+              downloadApp,
+              "idm.internet.download.manager.Downloader"
+            )
+            if (!userAgent.isNullOrBlank()) {
+              putExtra("extra_useragent", userAgent)
+            }
+          }
+        } else {
+          Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(downloadApp)
+        }
         context.startActivity(
-          Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setPackage(downloadApp)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
         showToast(context, context.getString(R.string.download_started))
         return
