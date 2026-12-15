@@ -12,6 +12,9 @@ concurrency:
   group: build-check
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,12 +34,35 @@ jobs:
       - name: Decode release keystore
         run: echo "${{ secrets.HIRAKU_KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 -d > ${{ github.workspace }}/release.jks
       - name: Build playground release APK
-        run: ./gradlew :lynket-playground:assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :lynket-playground:assembleRelease --stacktrace 2>&1 | tee ${{ github.workspace }}/build.log
         env:
           HIRAKU_KEYSTORE_FILE: ${{ github.workspace }}/release.jks
           HIRAKU_KEYSTORE_PASSWORD: ${{ secrets.HIRAKU_KEYSTORE_PASSWORD }}
           HIRAKU_KEY_ALIAS: hiraku
           HIRAKU_KEY_PASSWORD: ${{ secrets.HIRAKU_KEYSTORE_PASSWORD }}
+      - name: Dump kotlin errors
+        if: failure()
+        run: |
+          LOG=${{ github.workspace }}/build.log
+          esc() { printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | cut -c1-600; }
+          { grep -E "^e: |error:|Execution failed for task|Caused by:" "$LOG" || true; } | awk '!seen[$0]++' | head -10 | while IFS= read -r line; do
+            echo "::error::$(esc "$line")"
+          done
+      - name: Push APK to ci-artifacts
+        if: success()
+        working-directory: ${{ github.workspace }}
+        run: |
+          APK=$(ls android-app/lynket-playground/build/outputs/apk/release/*.apk | head -1)
+          mkdir -p /tmp/ci-artifacts && cp "$APK" /tmp/ci-artifacts/lynket-playground-release.apk
+          echo "${{ github.sha }}" > /tmp/ci-artifacts/commit.txt
+          cd /tmp/ci-artifacts
+          git init -q -b ci-artifacts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "ci artifact for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-artifacts
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
