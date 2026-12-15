@@ -42,7 +42,7 @@ class Lynket : Application(), ApplicationComponentOwner {
   override fun onCreate() {
     Whetstone.inject(this)
     super.onCreate()
-    LocaleHelper.apply(this)
+    LocaleHelper.installLegacy(this)
     registerActivityLifecycleCallbacks(activityLifecycleCallbackInjector)
   }
 }

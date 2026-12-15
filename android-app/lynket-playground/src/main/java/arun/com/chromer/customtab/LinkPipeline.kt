@@ -262,12 +262,9 @@ object LinkPipeline {
         return "https://$inner$query"
       }
     }
-    if (path.endsWith("/amp") && path.length > 4) {
-      return uri.buildUpon().path(path.removeSuffix("/amp")).build().toString()
-    }
-    if (path.endsWith("/amp/")) {
-      return uri.buildUpon().path(path.removeSuffix("amp/")).build().toString()
-    }
+    // A bare "/amp" path suffix is not stripped here: repositories, tags and
+    // articles can legitimately end in "amp" (github.com/ampproject/amp).
+    // resolveAmpCanonical() reads the page's canonical link instead.
     return null
   }
 
@@ -312,7 +309,27 @@ object LinkPipeline {
         ?: rule.defaultInstance
       val instanceUri = Uri.parse(instanceBase)
       val instanceAuthority = instanceUri.authority ?: continue
-      val converted = if (host == "youtu.be") {
+      val converted = if (rule.serviceId == "fandom") {
+        // BreezeWiki: https://breezewiki.com/<wiki>/wiki/<Page>
+        val wiki = host.removeSuffix(".fandom.com")
+        if (wiki == host || wiki.isBlank() || wiki == "www") continue
+        uri.buildUpon()
+          .scheme(instanceUri.scheme ?: "https")
+          .authority(instanceAuthority)
+          .encodedPath("/" + wiki + (uri.encodedPath ?: ""))
+          .build()
+          .toString()
+      } else if (rule.serviceId == "wikipedia") {
+        // Wikiless keeps the language as ?lang=xx.
+        val lang = host.removeSuffix(".wikipedia.org").removePrefix("m.").substringBefore('.')
+        val b = uri.buildUpon()
+          .scheme(instanceUri.scheme ?: "https")
+          .authority(instanceAuthority)
+        if (lang.isNotBlank() && lang != host && lang != "www" && uri.getQueryParameter("lang") == null) {
+          b.appendQueryParameter("lang", lang)
+        }
+        b.build().toString()
+      } else if (host == "youtu.be") {
         val videoId = uri.pathSegments.firstOrNull().orEmpty()
         if (videoId.isBlank()) {
           uri.buildUpon().scheme(instanceUri.scheme ?: "https").authority(instanceAuthority).build().toString()
@@ -360,7 +377,9 @@ object LinkPipeline {
     if (lower == "localhost" || lower.endsWith(".local") || lower.endsWith(".onion")) return false
     return try {
       val addr = InetAddress.getByName(lower)
-      !addr.isLoopbackAddress && !addr.isSiteLocalAddress && !addr.isLinkLocalAddress && !addr.isAnyLocalAddress
+      val ula = addr is java.net.Inet6Address && (addr.address[0].toInt() and 0xFE) == 0xFC
+      !addr.isLoopbackAddress && !addr.isSiteLocalAddress && !addr.isLinkLocalAddress &&
+        !addr.isAnyLocalAddress && !ula
     } catch (_: Exception) {
       false
     }
@@ -421,18 +440,19 @@ object LinkPipeline {
       }
     }
     try {
-      val parsed = URL(url)
-      if (!isSafePublicHost(parsed.host)) return@withContext null
-      val conn = (parsed.openConnection() as HttpURLConnection).apply {
-        instanceFollowRedirects = true
-        connectTimeout = 2500
-        readTimeout = 2500
-        setRequestProperty("User-Agent", "Mozilla/5.0 (Android)")
-      }
+      val conn = openSafe(url, "GET") ?: return@withContext null
       val html = conn.inputStream.bufferedReader().use { reader ->
+        // read() returns whatever arrived in one packet; keep reading
+        // until the head (and its canonical link) is in the buffer.
         val buf = CharArray(24576)
-        val n = reader.read(buf)
-        if (n > 0) String(buf, 0, n) else ""
+        var total = 0
+        while (total < buf.size) {
+          val n = reader.read(buf, total, buf.size - total)
+          if (n <= 0) break
+          total += n
+          if (String(buf, 0, total).contains("</head>", ignoreCase = true)) break
+        }
+        String(buf, 0, total)
       }
       conn.disconnect()
       val canonical = Regex(
@@ -458,23 +478,55 @@ object LinkPipeline {
   suspend fun checkDownloadable(url: String): Boolean = withContext(Dispatchers.IO) {
     if (isLikelyDownloadUrl(url)) return@withContext true
     try {
-      val parsed = URL(url)
-      if (!isSafePublicHost(parsed.host)) return@withContext false
-      val conn = (parsed.openConnection() as HttpURLConnection).apply {
-        instanceFollowRedirects = true
-        requestMethod = "HEAD"
-        connectTimeout = 2500
-        readTimeout = 2500
-      }
+      val conn = openSafe(url, "HEAD") ?: return@withContext false
+      val code = conn.responseCode
       val disp = conn.getHeaderField("Content-Disposition")?.lowercase().orEmpty()
-      val type = conn.contentType?.lowercase().orEmpty()
+      val type = conn.contentType?.lowercase()?.substringBefore(';')?.trim().orEmpty()
       conn.disconnect()
+      if (code !in 200..299) return@withContext false
+      // Images, video, audio, text and API responses open fine in a
+      // browser; only an attachment or a binary/archive type is a download.
       disp.contains("attachment") ||
-        (type.isNotBlank() &&
-          !type.startsWith("text/html") &&
-          !type.startsWith("application/xhtml"))
+        (type.startsWith("application/") && type !in BROWSER_APP_TYPES &&
+          !type.endsWith("+xml") && !type.endsWith("+json"))
     } catch (_: Exception) {
       false
     }
+  }
+
+  private val BROWSER_APP_TYPES = setOf(
+    "application/xhtml", "application/json", "application/xml",
+    "application/javascript", "application/x-javascript", "application/ecmascript"
+  )
+
+  /**
+   * Opens [url] following up to 5 redirects by hand, re-checking every hop
+   * with [isSafePublicHost]. HttpURLConnection's own redirect following
+   * would skip that check and could be sent to a LAN address.
+   */
+  private fun openSafe(url: String, method: String): HttpURLConnection? {
+    var current = url
+    for (hop in 0 until 5) {
+      val parsed = URL(current)
+      if (parsed.protocol != "http" && parsed.protocol != "https") return null
+      if (!isSafePublicHost(parsed.host)) return null
+      val conn = (parsed.openConnection() as HttpURLConnection).apply {
+        instanceFollowRedirects = false
+        requestMethod = method
+        connectTimeout = 2500
+        readTimeout = 2500
+        setRequestProperty("User-Agent", "Mozilla/5.0 (Android)")
+      }
+      val code = conn.responseCode
+      if (code in 300..399) {
+        val location = conn.getHeaderField("Location")
+        conn.disconnect()
+        if (location.isNullOrBlank()) return null
+        current = URL(parsed, location).toString()
+        continue
+      }
+      return conn
+    }
+    return null
   }
 }

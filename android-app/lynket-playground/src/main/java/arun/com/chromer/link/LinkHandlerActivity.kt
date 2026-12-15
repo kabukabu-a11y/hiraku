@@ -232,6 +232,7 @@ class LinkHandlerActivity : ComponentActivity() {
     val referrer = referrerPackage()
     val secret = intent.getBooleanExtra(EXTRA_SECRET, false) ||
       LinkPreferences.isIncognitoKillSwitch(this) ||
+      LinkPreferences.isSecretForUrl(this, referrer, normalized) ||
       LinkPreferences.isSecretForUrl(this, referrer, processedUrl)
 
     // Safety check: only for links arriving from other apps, not for
@@ -247,7 +248,7 @@ class LinkHandlerActivity : ComponentActivity() {
             SafetyScreen(
               url = processedUrl,
               warnings = warnings,
-              onProceed = { proceed(processedUrl, forced, referrer, secret) },
+              onProceed = { proceed(normalized, processedUrl, forced, referrer, secret) },
               onCancel = { finish() }
             )
           }
@@ -256,11 +257,30 @@ class LinkHandlerActivity : ComponentActivity() {
       }
     }
 
-    proceed(processedUrl, forced, referrer, secret)
+    proceed(normalized, processedUrl, forced, referrer, secret)
   }
 
+  /** Drops trailing sentence punctuation and an unbalanced closing paren. */
+  private fun trimSharedUrl(raw: String): String {
+    var u = raw
+    while (u.isNotEmpty()) {
+      val c = u.last()
+      if (c in ".,;:!?'\"") { u = u.dropLast(1); continue }
+      if (c == ')' && u.count { it == ')' } > u.count { it == '(' }) { u = u.dropLast(1); continue }
+      break
+    }
+    return u
+  }
+
+  /**
+   * [normalized] is the link as it arrived; [processed] is after the offline
+   * pipeline. Rules and the chooser use the original (the chooser runs the
+   * pipeline itself so its badges and "ignore LibRedirect" work); a direct
+   * dispatch opens the processed link.
+   */
   private fun proceed(
     normalized: String,
+    processed: String,
     forced: OpenMethod?,
     referrer: String?,
     secret: Boolean
@@ -341,9 +361,9 @@ class LinkHandlerActivity : ComponentActivity() {
     }
 
     if (method != OpenMethod.CANCEL && !secret) {
-      HistoryStore.record(this, normalized, normalized)
+      HistoryStore.record(this, processed, processed)
     }
-    LinkDispatcher.open(this, normalized, method, secret)
+    LinkDispatcher.open(this, processed, method, secret)
     finish()
   }
 
@@ -354,8 +374,8 @@ class LinkHandlerActivity : ComponentActivity() {
     if (intent.action == Intent.ACTION_SEND) {
       val shared = intent.getStringExtra(Intent.EXTRA_TEXT)
       if (!shared.isNullOrBlank()) {
-        val match = Regex("https?://[^\\s]+").find(shared)
-        if (match != null) return match.value
+        val match = Regex("https?://[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]+").find(shared)
+        if (match != null) return trimSharedUrl(match.value)
       }
     }
     return intent.dataString
@@ -483,9 +503,9 @@ class LinkHandlerActivity : ComponentActivity() {
         null
       }
     }
-    val safetyWarnings = remember(url) {
+    val safetyWarnings = remember(activeUrl) {
       if (LinkPreferences.isSecurityCheckEnabled(context)) {
-        UrlSafety.warnings(url)
+        UrlSafety.warnings(activeUrl)
       } else {
         emptyList()
       }
@@ -512,7 +532,7 @@ class LinkHandlerActivity : ComponentActivity() {
           isAmped = true
         }
       }
-      if (!incognitoKill) {
+      if (!incognitoKill && previewEnabled) {
         isDownloadable = LinkPipeline.checkDownloadable(activeUrl)
       }
       if (previewEnabled && !incognitoKill) {

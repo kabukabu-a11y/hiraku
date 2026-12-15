@@ -1,6 +1,9 @@
 package arun.com.chromer.customtab
 
+import android.app.Activity
+import android.app.Application
 import android.app.LocaleManager
+import android.os.Bundle
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -25,6 +28,11 @@ object LocaleHelper {
     "fr"
   )
 
+  /**
+   * Called when the user picks a language in Settings. On API 33+ the
+   * system stores the per-app locale itself; below that it is applied to
+   * every activity by [installLegacy].
+   */
   fun apply(context: Context, language: String = LinkPreferences.getLanguage(context)) {
     if (Build.VERSION.SDK_INT >= 33) {
       try {
@@ -40,13 +48,36 @@ object LocaleHelper {
       } catch (_: Exception) {
       }
     }
-    applyLegacy(context, language)
+    applyLegacy(context.applicationContext, language)
+  }
+
+  /**
+   * App start. On API 33+ nothing is written: re-applying "system" on every
+   * launch would wipe a language the user set in Android's own per-app
+   * language screen. Below 33, updating only the Application's resources
+   * does not reach activities (each has its own Resources), so every
+   * activity is updated as it is created, before it inflates anything.
+   */
+  fun installLegacy(app: Application) {
+    if (Build.VERSION.SDK_INT >= 33) return
+    applyLegacy(app, LinkPreferences.getLanguage(app))
+    app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+      override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        applyLegacy(activity, LinkPreferences.getLanguage(activity))
+      }
+      override fun onActivityStarted(activity: Activity) {}
+      override fun onActivityResumed(activity: Activity) {}
+      override fun onActivityPaused(activity: Activity) {}
+      override fun onActivityStopped(activity: Activity) {}
+      override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+      override fun onActivityDestroyed(activity: Activity) {}
+    })
   }
 
   @Suppress("DEPRECATION")
   fun applyLegacy(context: Context, language: String) {
     val locale = if (language == "system") {
-      LocaleList.getDefault().get(0) ?: Locale.getDefault()
+      android.content.res.Resources.getSystem().configuration.locales.get(0) ?: Locale.getDefault()
     } else {
       Locale.forLanguageTag(language)
     }

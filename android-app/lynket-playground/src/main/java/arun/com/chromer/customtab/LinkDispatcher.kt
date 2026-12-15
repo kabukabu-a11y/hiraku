@@ -49,7 +49,18 @@ object LinkDispatcher {
     }
   }
 
-  fun open(activity: Activity, url: String, method: OpenMethod, secret: Boolean = false) {
+  private val CUSTOM_TAB_METHODS = setOf(
+    OpenMethod.CUSTOM_TAB_PRIMARY, OpenMethod.CUSTOM_TAB_SECONDARY, OpenMethod.CUSTOM_TAB_SYSTEM
+  )
+
+  fun open(activity: Activity, url: String, requested: OpenMethod, secret: Boolean = false) {
+    // "Disable in-app browser": Custom Tab requests open as normal links,
+    // with the same provider (the context variant does exactly that).
+    if (LinkPreferences.isForceDisableInAppBrowser(activity) && requested in CUSTOM_TAB_METHODS) {
+      open(activity as Context, url, requested, secret)
+      return
+    }
+    val method = requested
     when (method) {
       OpenMethod.CUSTOM_TAB_PRIMARY -> {
         val pkg = CustomTabProviders.resolveProvider(activity)
