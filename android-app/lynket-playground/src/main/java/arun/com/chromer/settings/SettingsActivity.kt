@@ -496,7 +496,7 @@ fun SettingsScreen(
         OutlinedButton(
           onClick = {
             context.startActivity(Intent(context, VerifiedLinksActivity::class.java))
-          }
+          },
           modifier = Modifier.fillMaxWidth()
         ) {
           Text(stringResource(R.string.verified_links_title))
